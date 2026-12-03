@@ -61,7 +61,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     Brand(light: true, large: true),
                     SizedBox(height: 16),
                     Text(
-                      'Cours, chapitres et interrogations de votre faculté, option et promotion.',
+                      'Cours, chapitres et interrogations de votre faculté, option et niveau.',
                       style: TextStyle(
                         color: Color(0xFFC7D2FE),
                         fontSize: 16,

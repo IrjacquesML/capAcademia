@@ -1,9 +1,14 @@
 @props(['class' => ''])
 
+{{--
+    Menu principal de l'administration (écran large). Une entrée par rubrique ;
+    les pages d'une même rubrique sont des onglets dans la page (<x-admin-subnav>).
+    « Mouvements » est accessible par la cloche de notifications de l'en-tête.
+--}}
 @php
-    $idle = 'rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900';
-    $active = 'rounded-lg px-3 py-2 text-sm font-medium bg-indigo-50 text-indigo-700';
-    $super = auth()->user()->isSuperAdmin();
+    $idle = 'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-medium text-slate-600 hover:bg-indigo-50 hover:text-indigo-800';
+    $active = 'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-semibold bg-indigo-700 text-white shadow-sm';
+    $pendingClassChanges = \App\Models\ClassChangeRequest::pendingCountFor(auth()->user());
 @endphp
 
 <nav {{ $attributes->merge(['class' => $class, 'aria-label' => 'Menu administration']) }}>
@@ -11,38 +16,26 @@
        class="{{ request()->routeIs('admin.dashboard') ? $active : $idle }}">
         Tableau de bord
     </a>
-    <a href="{{ route('admin.notifications.index') }}"
-       class="{{ request()->routeIs('admin.notifications.*') ? $active : $idle }}">
-        Mouvements
-    </a>
     <a href="{{ route('admin.courses.index') }}"
-       class="{{ request()->routeIs('admin.courses.*', 'admin.chapters.*', 'admin.quizzes.*') && ! request()->routeIs('admin.courses.import*') ? $active : $idle }}">
+       class="{{ request()->routeIs('admin.courses.*', 'admin.chapters.*', 'admin.quizzes.*') ? $active : $idle }}">
         Cours
     </a>
-    <a href="{{ route('admin.courses.import') }}"
-       class="{{ request()->routeIs('admin.courses.import*') ? $active : $idle }}">
-        Import Word
-    </a>
     <a href="{{ route('admin.users.index') }}"
-       class="{{ request()->routeIs('admin.users.*') ? $active : $idle }}">
+       class="{{ request()->routeIs('admin.users.*', 'admin.class-changes.*') ? $active : $idle }}">
         Utilisateurs
+        @if ($pendingClassChanges > 0)
+            <span class="inline-flex min-w-5 items-center justify-center rounded-full bg-amber-500 px-1.5 text-[11px] font-bold text-white"
+                  aria-label="{{ $pendingClassChanges }} changement(s) de classe en attente">{{ $pendingClassChanges }}</span>
+        @endif
     </a>
-    @if ($super)
+    @if (auth()->user()->isSuperAdmin())
         <a href="{{ route('admin.faculties.index') }}"
-           class="{{ request()->routeIs('admin.faculties.*') ? $active : $idle }}">
-            Facultés
-        </a>
-        <a href="{{ route('admin.options.index') }}"
-           class="{{ request()->routeIs('admin.options.*') ? $active : $idle }}">
-            Options
-        </a>
-        <a href="{{ route('admin.promotions.index') }}"
-           class="{{ request()->routeIs('admin.promotions.*') ? $active : $idle }}">
-            Promotions
+           class="{{ request()->routeIs('admin.faculties.*', 'admin.options.*', 'admin.promotions.*') ? $active : $idle }}">
+            Structure académique
         </a>
     @endif
-    <a href="{{ route('dashboard') }}"
-       class="{{ $idle }}">
+    <span class="mx-1 h-5 w-px bg-slate-200" aria-hidden="true"></span>
+    <a href="{{ route('dashboard') }}" class="{{ $idle }}">
         Espace étudiant
     </a>
 </nav>

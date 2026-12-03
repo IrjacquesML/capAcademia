@@ -67,7 +67,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
                 subtitle: Text([
                   course.faculty,
                   course.option,
-                  course.promotion,
+                  course.promotion == null ? null : 'Niveau ${course.promotion}',
                 ].whereType<String>().where((v) => v.isNotEmpty).join(' · ')),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {

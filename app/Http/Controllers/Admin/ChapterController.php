@@ -5,10 +5,15 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Chapter;
 use App\Models\Course;
+use App\Services\Ai\AiGenerationException;
+use App\Services\FinalAssessmentGenerator;
+use App\Services\FinalAssessmentManager;
+use App\Support\FinalAssessments;
 use App\Support\HtmlSanitizer;
 use App\Support\UniqueSlug;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ChapterController extends Controller
@@ -22,12 +27,16 @@ class ChapterController extends Controller
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'content' => ['required', 'string'],
+            'section_id' => $this->sectionRule($course),
         ]);
 
-        $position = ((int) $course->chapters()->max('position')) + 1;
+        // Les évaluations de fin de cours (interrogation générale, examen) restent toujours en dernier :
+        // le nouveau chapitre se glisse juste avant elles.
+        $position = app(FinalAssessmentManager::class)->contentPosition($course);
 
         Chapter::query()->create([
             'course_id' => $course->id,
+            'section_id' => $data['section_id'] ?? null,
             'title' => $data['title'],
             'content' => $this->sanitizeContent($data['content']),
             'position' => $position,
@@ -38,11 +47,53 @@ class ChapterController extends Controller
         return redirect()->route('admin.courses.show', $course)->with('status', 'Chapitre ajouté.');
     }
 
+    /**
+     * Ajoute une évaluation de fin de cours (interrogation générale ou examen final) si le cours ne l'a pas.
+     * Elle prend sa place dans l'ordre de passage (l'interrogation avant l'examen) et reste non publiée
+     * tant qu'elle n'a pas de questions.
+     */
+    public function storeFinal(Request $request, Course $course, string $type, FinalAssessmentManager $finals): RedirectResponse
+    {
+        $this->authorize('update', $course);
+        abort_unless(isset(FinalAssessments::TYPES[$type]), 404);
+
+        $final = $finals->create($course, $type);
+
+        return redirect()->route('admin.quizzes.edit', [$course, $final])
+            ->with('status', 'Ajoutez la banque de questions de « '.$final->title.' » (ou générez-la par IA).');
+    }
+
+    /**
+     * Crée (ou recrée) automatiquement les questions d'une évaluation de fin de cours à partir du contenu
+     * du cours. Les questions existantes de cette évaluation sont remplacées : l'enseignant le confirme.
+     */
+    public function generateFinal(Request $request, Course $course, Chapter $chapter, FinalAssessmentGenerator $generator): RedirectResponse
+    {
+        $this->authorize('update', $course);
+        abort_unless((int) $chapter->course_id === (int) $course->id && $chapter->is_final, 404);
+
+        if (! $generator->isAvailable()) {
+            return back()->with('error', 'L’IA n’est pas configurée sur ce serveur : ajoutez les questions manuellement.');
+        }
+
+        @set_time_limit(300);
+
+        try {
+            $quiz = $generator->generate($chapter);
+        } catch (AiGenerationException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('admin.courses.show', $course)
+            ->with('status', '« '.$chapter->title.' » : '.$quiz->questions->count().' question(s) créée(s) à partir du cours. Relisez-les depuis « Modifier les questions ».');
+    }
+
     public function edit(Request $request, Course $course, Chapter $chapter): View
     {
         $this->authorize('update', $course);
         abort_unless((int) $chapter->course_id === (int) $course->id, 404);
         $chapter->loadMissing('quiz');
+        $course->loadMissing('sections');
 
         return view('admin.chapters.form', compact('course', 'chapter'));
     }
@@ -56,9 +107,12 @@ class ChapterController extends Controller
             'title' => ['required', 'string', 'max:255'],
             'content' => ['required', 'string'],
             'is_published' => ['sometimes', 'boolean'],
+            'section_id' => $this->sectionRule($course),
         ]);
 
         $chapter->update([
+            // Champ absent (ancien formulaire, autre client) : la partie actuelle est conservée.
+            'section_id' => $request->has('section_id') ? ($data['section_id'] ?? null) : $chapter->section_id,
             'title' => $data['title'],
             'content' => $this->sanitizeContent($data['content']),
             'is_published' => $request->boolean('is_published', $chapter->is_published),
@@ -80,6 +134,16 @@ class ChapterController extends Controller
         });
 
         return redirect()->route('admin.courses.show', $course)->with('status', 'Chapitre supprimé.');
+    }
+
+    /**
+     * La partie choisie doit appartenir à CE cours (pas d'ID d'une partie d'un autre cours).
+     *
+     * @return list<mixed>
+     */
+    private function sectionRule(Course $course): array
+    {
+        return ['nullable', 'integer', Rule::exists('course_sections', 'id')->where('course_id', $course->id)];
     }
 
     private function sanitizeContent(string $content): string

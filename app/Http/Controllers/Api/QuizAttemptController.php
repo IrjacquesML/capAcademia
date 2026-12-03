@@ -10,6 +10,7 @@ use App\Models\Quiz;
 use App\Models\QuizAttempt;
 use App\Services\ChapterUnlockService;
 use App\Services\QuizGradingService;
+use App\Services\StaleQuizSubmissionException;
 use App\Support\StudentApi;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,11 +25,17 @@ class QuizAttemptController extends Controller
         QuizGradingService $grading,
         ChapterUnlockService $unlock,
     ): JsonResponse {
-        $attempt = $grading->grade(
-            quiz: $quiz,
-            user: $request->user(),
-            submittedAnswers: $request->validated('answers'),
-        );
+        try {
+            $attempt = $grading->grade(
+                quiz: $quiz,
+                user: $request->user(),
+                submittedAnswers: $request->validated('answers'),
+                series: $request->series(),
+            );
+        } catch (StaleQuizSubmissionException $exception) {
+            // 409 : l'application recharge le chapitre pour afficher la nouvelle série.
+            return response()->json(['message' => $exception->getMessage(), 'stale' => true], 409);
+        }
 
         $nextChapter = $unlock->nextPublished($chapter);
         $nextUnlocked = $nextChapter !== null
@@ -65,7 +72,7 @@ class QuizAttemptController extends Controller
         abort_unless(
             $unlock->isUnlocked($request->user(), $chapter),
             403,
-            'Chapitre verrouillé : soumettez d’abord l’interrogation du chapitre précédent.',
+            'Cette évaluation s’ouvre quand tout le cours est fait (chapitres lus et, pour l’examen, l’interrogation générale passée).',
         );
 
         $nextChapter = $unlock->nextPublished($chapter);

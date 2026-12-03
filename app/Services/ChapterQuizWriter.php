@@ -16,6 +16,7 @@ class ChapterQuizWriter
      *     title: string,
      *     description: ?string,
      *     passing_score: int,
+     *     questions_per_attempt?: ?int,
      *     questions: list<array{
      *         prompt: string,
      *         type: QuestionType,
@@ -34,6 +35,7 @@ class ChapterQuizWriter
                     'title' => $data['title'],
                     'description' => $data['description'] ?: null,
                     'passing_score' => $data['passing_score'],
+                    'questions_per_attempt' => $data['questions_per_attempt'] ?? null,
                 ],
             );
 
@@ -44,6 +46,7 @@ class ChapterQuizWriter
                     'quiz_id' => $quiz->id,
                     'type' => $item['type'],
                     'prompt' => $item['prompt'],
+                    'image_url' => $item['image_url'] ?? null,
                     'points' => $item['points'],
                     'position' => $index + 1,
                 ]);

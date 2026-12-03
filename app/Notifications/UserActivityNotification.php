@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Enums\AuditAction;
 use App\Models\AuditEvent;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Notification;
@@ -36,7 +37,11 @@ class UserActivityNotification extends Notification
             'action' => $event->action->value,
             'action_label' => $event->action->label(),
             'message' => trim(($user?->name ?? 'Utilisateur').' — '.$event->description()),
-            'url' => $user ? route('admin.users.audit', $user) : route('admin.notifications.index'),
+            'url' => match (true) {
+                $event->action === AuditAction::ClassChangeRequested => route('admin.class-changes.index'),
+                $user !== null => route('admin.users.audit', $user),
+                default => route('admin.notifications.index'),
+            },
         ];
     }
 }

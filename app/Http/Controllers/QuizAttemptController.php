@@ -9,6 +9,7 @@ use App\Models\Quiz;
 use App\Models\QuizAttempt;
 use App\Services\ChapterUnlockService;
 use App\Services\QuizGradingService;
+use App\Services\StaleQuizSubmissionException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -26,14 +27,22 @@ class QuizAttemptController extends Controller
         if (! $unlock->isUnlocked($request->user(), $chapter)) {
             return redirect()
                 ->route('courses.show', $course)
-                ->with('error', 'Chapitre verrouillé : soumettez d’abord l’interrogation du chapitre précédent.');
+                ->with('error', 'Cette évaluation s’ouvre quand tout le cours est fait (chapitres lus et, pour l’examen, l’interrogation générale passée).');
         }
 
-        $attempt = $grading->grade(
-            quiz: $quiz,
-            user: $request->user(),
-            submittedAnswers: $request->validated('answers'),
-        );
+        try {
+            $attempt = $grading->grade(
+                quiz: $quiz,
+                user: $request->user(),
+                submittedAnswers: $request->validated('answers'),
+                series: $request->series(),
+            );
+        } catch (StaleQuizSubmissionException $exception) {
+            // Rien n'est enregistré : on recharge le chapitre avec la nouvelle série de questions.
+            return redirect()
+                ->to(route('chapters.show', [$course, $chapter, 'refaire' => 1]).'#interrogation')
+                ->with('error', $exception->getMessage());
+        }
 
         return redirect()
             ->route('quizzes.result', [$course, $chapter, $quiz, $attempt])
@@ -65,7 +74,7 @@ class QuizAttemptController extends Controller
         if (! $unlock->isUnlocked($request->user(), $chapter)) {
             return redirect()
                 ->route('courses.show', $course)
-                ->with('error', 'Chapitre verrouillé : soumettez d’abord l’interrogation du chapitre précédent.');
+                ->with('error', 'Cette évaluation s’ouvre quand tout le cours est fait (chapitres lus et, pour l’examen, l’interrogation générale passée).');
         }
 
         $attempt->load('quiz');

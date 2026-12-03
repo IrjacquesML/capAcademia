@@ -103,6 +103,27 @@ XML;
     <w:pPr><w:outlineLvl w:val="2"/></w:pPr>
     <w:rPr><w:b/><w:sz w:val="24"/></w:rPr>
   </w:style>
+  <w:style w:type="paragraph" w:styleId="Heading4">
+    <w:name w:val="heading 4"/>
+    <w:basedOn w:val="Normal"/>
+    <w:qFormat/>
+    <w:pPr><w:outlineLvl w:val="3"/></w:pPr>
+    <w:rPr><w:b/><w:sz w:val="22"/></w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Heading5">
+    <w:name w:val="heading 5"/>
+    <w:basedOn w:val="Normal"/>
+    <w:qFormat/>
+    <w:pPr><w:outlineLvl w:val="4"/></w:pPr>
+    <w:rPr><w:b/><w:sz w:val="21"/></w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Heading6">
+    <w:name w:val="heading 6"/>
+    <w:basedOn w:val="Normal"/>
+    <w:qFormat/>
+    <w:pPr><w:outlineLvl w:val="5"/></w:pPr>
+    <w:rPr><w:b/><w:sz w:val="20"/></w:rPr>
+  </w:style>
 </w:styles>
 XML;
     }
@@ -129,11 +150,17 @@ XML;
                 ['Algorithme', 'Suite d’instructions'],
                 ['Programme', 'Traduction dans un langage'],
             ])
+            .$this->p('Heading3', 'Section (Titre 3)')
+            .$this->p('Heading4', 'Sous-section (Titre 4)')
+            .$this->p('Heading5', 'Point détaillé (Titre 5)')
+            .$this->p('Heading6', 'Dernier niveau de titre (Titre 6)')
             .$this->p('Heading3', 'Interrogation')
             .$this->p(null, '1. Exemple de question à choix multiples ?')
             .$this->p(null, 'a) Mauvaise réponse')
             .$this->p(null, 'b) Bonne réponse *')
             .$this->p(null, 'c) Autre mauvaise réponse')
+            .$this->p(null, 'd) Quatrième choix possible')
+            .$this->p(null, 'e) Cinquième choix possible')
             .$this->p(null, '2. Exemple de question ouverte : citez un mot-clé du chapitre.')
             .$this->p(null, 'Réponse: exemple')
             .$this->p('Heading2', 'Chapitre 2 — titre du chapitre')
@@ -141,7 +168,17 @@ XML;
             .$this->p('Heading3', 'Interrogation')
             .$this->p(null, '1. Quelle est la bonne réponse ?')
             .$this->p(null, 'a) Réponse correcte (juste)')
-            .$this->p(null, 'b) Réponse incorrecte');
+            .$this->p(null, 'b) Réponse incorrecte')
+            .$this->p(null, '2. Bonne réponse indiquée sur une ligne à part ?')
+            .$this->p(null, 'a) Proposition A')
+            .$this->p(null, 'b) Proposition B')
+            .$this->p(null, 'Réponse : b')
+            .$this->p(null, '3. Vrai ou faux : un chapitre peut contenir des tableaux.')
+            .$this->p(null, 'Réponse : Vrai')
+            .$this->p(null, '4. Question corrigée dans le corrigé ci-dessous ?')
+            .$this->p(null, 'a) Bonne proposition')
+            .$this->p(null, 'b) Mauvaise proposition')
+            .$this->p(null, 'Corrigé : 4-a');
 
         return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             .'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'

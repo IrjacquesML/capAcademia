@@ -41,7 +41,7 @@ class AdminAuthorizationTest extends TestCase
             ->assertSee('Facultés')
             ->assertSee('Nouvelle faculté')
             ->assertSee('Nouvelle option')
-            ->assertSee('Nouvelle promotion');
+            ->assertSee('Nouveau niveau');
     }
 
     public function test_an_admin_cannot_open_faculty_management(): void

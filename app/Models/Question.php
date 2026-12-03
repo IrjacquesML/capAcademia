@@ -16,6 +16,7 @@ class Question extends Model
         'quiz_id',
         'type',
         'prompt',
+        'image_url',
         'points',
         'position',
     ];

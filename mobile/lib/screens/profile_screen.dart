@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../state/session.dart';
+import '../widgets/user_avatar.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -19,6 +20,7 @@ class ProfileScreen extends StatelessWidget {
         const SizedBox(height: 16),
         Card(
           child: ListTile(
+            leading: UserAvatar(user: user, radius: 28),
             title: Text(user.name),
             subtitle: Text('${user.email}\n${user.roleLabel}\n${user.academicLine}'),
             isThreeLine: true,

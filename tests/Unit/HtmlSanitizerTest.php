@@ -21,6 +21,14 @@ class HtmlSanitizerTest extends TestCase
     }
 
     #[Test]
+    public function it_preserves_alphabetic_ordered_list_markers(): void
+    {
+        $html = (new HtmlSanitizer)->sanitize('<ol type="a"><li>Premier choix</li></ol>');
+
+        $this->assertStringContainsString('<ol type="a">', $html);
+    }
+
+    #[Test]
     public function it_wraps_plain_text_for_display(): void
     {
         $html = (new HtmlSanitizer)->sanitizeForDisplay("Ligne 1\n\nLigne 2");

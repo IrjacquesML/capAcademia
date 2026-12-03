@@ -89,6 +89,20 @@ class AuditEvent extends Model
                 $meta['deleted_name'] ?? 'utilisateur',
                 $meta['deleted_email'] ?? '—',
             ),
+            AuditAction::ClassChangeRequested => sprintf(
+                'Demande à changer de classe : %s → %s.',
+                $meta['from'] ?? '—',
+                $meta['to'] ?? '—',
+            ),
+            AuditAction::ClassChangeApproved => sprintf(
+                'Changement de classe accepté : %s → %s.',
+                $meta['from'] ?? '—',
+                $meta['to'] ?? '—',
+            ),
+            AuditAction::ClassChangeRejected => sprintf(
+                'Changement de classe refusé (%s).',
+                $meta['to'] ?? '—',
+            ),
         };
     }
 }

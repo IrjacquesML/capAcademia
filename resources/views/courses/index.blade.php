@@ -1,20 +1,26 @@
 <x-layouts.app title="Mes cours">
-    <h1 class="mb-2 text-xl font-semibold sm:text-2xl">Mes cours</h1>
-    <p class="mb-8 text-slate-600">
-        {{ $user->faculty?->name }} · {{ $user->option?->name }} · {{ $user->promotion?->name }}
-    </p>
+    <x-page-header title="Mes cours"
+                   :subtitle="$user->faculty?->name.' · '.$user->option?->name.' · Niveau '.$user->promotion?->name" />
 
-    @forelse ($courses as $course)
-        <a href="{{ route('courses.show', $course) }}"
-           class="mb-3 block rounded-xl border bg-white p-5 hover:border-indigo-300">
-            <h2 class="font-medium">{{ $course->title }}</h2>
-            <p class="mt-1 text-sm text-slate-500">
-                {{ $course->published_chapters_count }} chapitre(s)
-            </p>
-        </a>
-    @empty
-        <p class="rounded-xl border border-dashed bg-white p-8 text-center text-slate-500">
-            Aucun cours n'est disponible pour votre faculté, option et promotion.
-        </p>
-    @endforelse
+    <div class="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-4">
+        @forelse ($courses as $course)
+            {{-- Toute la carte ouvre le cours (pas de bouton « Ouvrir » à viser). --}}
+            <a href="{{ route('courses.show', $course) }}" aria-label="Ouvrir le cours {{ $course->title }}"
+               class="course-card group flex flex-col rounded-2xl border bg-white p-5">
+                <x-course-badge :course="$course" />
+                <h2 class="mt-4 line-clamp-2 text-base font-bold leading-snug text-indigo-950 group-hover:text-indigo-700">{{ $course->title }}</h2>
+                <div class="mt-auto flex items-center justify-between pt-4 text-sm">
+                    <span class="inline-flex items-center gap-1.5 text-slate-500">
+                        <x-icon name="book" class="h-4 w-4" />
+                        {{ $course->published_chapters_count }} chapitre(s)
+                    </span>
+                    <x-icon name="chevron-right" class="h-5 w-5 text-indigo-400 transition-transform group-hover:translate-x-1 group-hover:text-indigo-600" />
+                </div>
+            </a>
+        @empty
+            <x-empty-state class="sm:col-span-2 lg:col-span-3">
+                Aucun cours n'est disponible pour votre faculté, option et niveau.
+            </x-empty-state>
+        @endforelse
+    </div>
 </x-layouts.app>

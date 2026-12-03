@@ -22,11 +22,13 @@ class UserAccount {
     this.faculty,
     this.option,
     this.promotion,
+    this.photoUrl,
   });
 
   final int id;
   final String name;
   final String email;
+  final String? photoUrl;
   final String role;
   final String roleLabel;
   final NamedRef? faculty;
@@ -37,7 +39,7 @@ class UserAccount {
     final parts = [
       faculty?.name,
       option?.name,
-      promotion?.name,
+      promotion == null ? null : 'Niveau ${promotion!.name}',
     ].where((part) => part != null && part.isNotEmpty).join(' · ');
     return parts.isEmpty ? 'Parcours non renseigné' : parts;
   }
@@ -49,14 +51,17 @@ class UserAccount {
       email: json['email']?.toString() ?? '',
       role: json['role']?.toString() ?? '',
       roleLabel: json['role_label']?.toString() ?? '',
+      photoUrl: (json['photo_url']?.toString().isNotEmpty ?? false) ? json['photo_url'].toString() : null,
       faculty: json['faculty'] is Map<String, dynamic>
           ? NamedRef.fromJson(json['faculty'] as Map<String, dynamic>)
           : null,
       option: json['option'] is Map<String, dynamic>
           ? NamedRef.fromJson(json['option'] as Map<String, dynamic>)
           : null,
-      promotion: json['promotion'] is Map<String, dynamic>
-          ? NamedRef.fromJson(json['promotion'] as Map<String, dynamic>)
+      promotion: json['level'] is Map<String, dynamic>
+          ? NamedRef.fromJson(json['level'] as Map<String, dynamic>)
+          : json['promotion'] is Map<String, dynamic>
+              ? NamedRef.fromJson(json['promotion'] as Map<String, dynamic>)
           : null,
     );
   }
@@ -75,6 +80,7 @@ class CourseCard {
     this.progressPercent = 0,
     this.resumeChapter,
     this.chapters = const [],
+    this.sections = const [],
   });
 
   final int id;
@@ -89,6 +95,9 @@ class CourseCard {
   final ChapterRef? resumeChapter;
   final List<ChapterSummary> chapters;
 
+  /// Parties du cours ; les chapitres y renvoient par [ChapterSummary.sectionId].
+  final List<CourseSection> sections;
+
   factory CourseCard.fromJson(Map<String, dynamic> json) {
     return CourseCard(
       id: json['id'] as int,
@@ -96,7 +105,7 @@ class CourseCard {
       description: json['description']?.toString(),
       faculty: json['faculty']?.toString(),
       option: json['option']?.toString(),
-      promotion: json['promotion']?.toString(),
+      promotion: json['level']?.toString() ?? json['promotion']?.toString(),
       progressDone: json['progress_done'] as int? ?? 0,
       progressTotal: json['progress_total'] as int? ?? 0,
       progressPercent: json['progress_percent'] as int? ?? 0,
@@ -107,8 +116,64 @@ class CourseCard {
         for (final item in (json['chapters'] as List? ?? []))
           if (item is Map<String, dynamic>) ChapterSummary.fromJson(item),
       ],
+      sections: [
+        for (final item in (json['sections'] as List? ?? []))
+          if (item is Map<String, dynamic>) CourseSection.fromJson(item),
+      ],
     );
   }
+}
+
+/// Partie d'un cours (« I. Le concept et les bases ») : regroupe des chapitres consécutifs.
+class CourseSection {
+  const CourseSection({
+    required this.id,
+    required this.title,
+    this.introduction,
+    this.conclusion,
+    this.introductionHtml,
+    this.conclusionHtml,
+  });
+
+  final int id;
+  final String title;
+
+  /// Textes de la partie, convertis du HTML en texte simple pour l'affichage mobile.
+  final String? introduction;
+  final String? conclusion;
+
+  /// Mêmes textes, mis en forme (HTML préparé par le serveur).
+  final String? introductionHtml;
+  final String? conclusionHtml;
+
+  factory CourseSection.fromJson(Map<String, dynamic> json) {
+    return CourseSection(
+      id: json['id'] as int,
+      title: json['title']?.toString() ?? '',
+      introduction: htmlToPlainText(json['introduction']?.toString()),
+      conclusion: htmlToPlainText(json['conclusion']?.toString()),
+      introductionHtml: json['introduction_html']?.toString(),
+      conclusionHtml: json['conclusion_html']?.toString(),
+    );
+  }
+}
+
+/// HTML simple → texte : un paragraphe ou un titre par ligne, entités courantes décodées.
+String? htmlToPlainText(String? html) {
+  if (html == null || html.trim().isEmpty) return null;
+  final text = html
+      .replaceAll(RegExp(r'<\s*br\s*/?>', caseSensitive: false), '\n')
+      .replaceAll(RegExp(r'</\s*(p|h[1-6]|li|div)\s*>', caseSensitive: false), '\n')
+      .replaceAll(RegExp(r'<[^>]+>'), '')
+      .replaceAll('&nbsp;', ' ')
+      .replaceAll('&lt;', '<')
+      .replaceAll('&gt;', '>')
+      .replaceAll('&quot;', '"')
+      .replaceAll('&#039;', "'")
+      .replaceAll('&amp;', '&')
+      .replaceAll(RegExp(r'\n{3,}'), '\n\n')
+      .trim();
+  return text.isEmpty ? null : text;
 }
 
 class ChapterRef {
@@ -132,6 +197,10 @@ class ChapterSummary {
     required this.id,
     required this.title,
     required this.position,
+    this.sectionId,
+    this.isFinal = false,
+    this.finalType,
+    this.contentHtml,
     required this.isUnlocked,
     required this.hasQuiz,
     this.quizId,
@@ -143,6 +212,18 @@ class ChapterSummary {
   final int id;
   final String title;
   final int position;
+
+  /// Partie du chapitre (null = hors partie).
+  final int? sectionId;
+
+  /// Interrogation générale de fin de cours (ouverte quand tout le cours est fait).
+  final bool isFinal;
+
+  /// « interrogation » (générale) ou « examen » (final), pour une évaluation de fin de cours.
+  final String? finalType;
+
+  /// Contenu du chapitre prêt à afficher (le cours se lit en entier) ; null pour une évaluation finale.
+  final String? contentHtml;
   final bool isUnlocked;
   final bool hasQuiz;
   final int? quizId;
@@ -155,6 +236,10 @@ class ChapterSummary {
       id: json['id'] as int,
       title: json['title']?.toString() ?? '',
       position: json['position'] as int? ?? 0,
+      sectionId: json['section_id'] as int?,
+      isFinal: json['is_final'] == true,
+      finalType: json['final_type']?.toString(),
+      contentHtml: json['content_html']?.toString(),
       isUnlocked: json['is_unlocked'] == true,
       hasQuiz: json['has_quiz'] == true,
       quizId: json['quiz_id'] as int?,
@@ -183,11 +268,13 @@ class QuizQuestion {
     required this.prompt,
     required this.points,
     required this.answers,
+    this.imageUrl,
   });
 
   final int id;
   final String type;
   final String prompt;
+  final String? imageUrl;
   final int points;
   final List<AnswerOption> answers;
 
@@ -198,6 +285,7 @@ class QuizQuestion {
       id: json['id'] as int,
       type: json['type']?.toString() ?? '',
       prompt: json['prompt']?.toString() ?? '',
+      imageUrl: (json['image_url']?.toString().isNotEmpty ?? false) ? json['image_url'].toString() : null,
       points: json['points'] as int? ?? 1,
       answers: [
         for (final item in (json['answers'] as List? ?? []))
@@ -214,6 +302,7 @@ class QuizPayload {
     this.description,
     required this.passingScore,
     required this.questions,
+    this.series,
   });
 
   final int id;
@@ -222,12 +311,17 @@ class QuizPayload {
   final int passingScore;
   final List<QuizQuestion> questions;
 
+  /// Numéro de série du tirage affiché : renvoyé à la soumission pour que le
+  /// serveur refuse un questionnaire périmé (déjà soumis).
+  final int? series;
+
   factory QuizPayload.fromJson(Map<String, dynamic> json) {
     return QuizPayload(
       id: json['id'] as int,
       title: json['title']?.toString() ?? '',
       description: json['description']?.toString(),
       passingScore: json['passing_score'] as int? ?? 50,
+      series: json['series'] as int?,
       questions: [
         for (final item in (json['questions'] as List? ?? []))
           if (item is Map<String, dynamic>) QuizQuestion.fromJson(item),
@@ -271,6 +365,21 @@ class QuizAttempt {
   }
 }
 
+/// Intertitre d'un chapitre : ancre HTML, niveau (3 = section, 4 = sous-section) et texte.
+class ChapterSection {
+  const ChapterSection({required this.id, required this.level, required this.text});
+
+  final String id;
+  final int level;
+  final String text;
+
+  factory ChapterSection.fromJson(Map<String, dynamic> json) => ChapterSection(
+        id: json['id']?.toString() ?? '',
+        level: json['level'] as int? ?? 3,
+        text: json['text']?.toString() ?? '',
+      );
+}
+
 class ChapterDetail {
   const ChapterDetail({
     required this.courseId,
@@ -279,6 +388,9 @@ class ChapterDetail {
     required this.title,
     required this.position,
     required this.content,
+    this.contentHtml,
+    this.sections = const [],
+    this.isFinal = false,
     required this.read,
     required this.completed,
     this.quiz,
@@ -292,6 +404,15 @@ class ChapterDetail {
   final String title;
   final int position;
   final String content;
+
+  /// Contenu prêt à afficher (HTML adapté à l'écran par le serveur) ; null sur un ancien serveur.
+  final String? contentHtml;
+
+  /// Intertitres du chapitre (sommaire « Dans ce chapitre »).
+  final List<ChapterSection> sections;
+
+  /// Évaluation de fin de cours (interrogation générale, examen) : elle se valide en la soumettant.
+  final bool isFinal;
   final bool read;
   final bool completed;
   final QuizPayload? quiz;
@@ -308,6 +429,12 @@ class ChapterDetail {
       title: chapter['title']?.toString() ?? '',
       position: chapter['position'] as int? ?? 0,
       content: chapter['content']?.toString() ?? '',
+      contentHtml: chapter['content_html']?.toString(),
+      isFinal: chapter['is_final'] == true,
+      sections: [
+        for (final item in (chapter['sections'] as List? ?? []))
+          if (item is Map<String, dynamic>) ChapterSection.fromJson(item),
+      ],
       read: chapter['read'] == true,
       completed: chapter['completed'] == true,
       quiz: chapter['quiz'] is Map<String, dynamic>

@@ -9,6 +9,7 @@ use App\Models\ChapterProgress;
 use App\Models\Course;
 use App\Services\AuditLogger;
 use App\Services\ChapterUnlockService;
+use App\Services\QuizVariantService;
 use App\Support\StudentApi;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,6 +19,7 @@ class ChapterController extends Controller
     public function __construct(
         private readonly ChapterUnlockService $unlock,
         private readonly AuditLogger $audit,
+        private readonly QuizVariantService $variants,
     ) {}
 
     public function show(Request $request, Course $course, Chapter $chapter): JsonResponse
@@ -43,7 +45,13 @@ class ChapterController extends Controller
                 'id' => $course->id,
                 'title' => $course->title,
             ],
-            'chapter' => StudentApi::chapterDetail($chapter, $progress, $latestAttempt),
+            'chapter' => StudentApi::chapterDetail(
+                $chapter,
+                $progress,
+                $latestAttempt,
+                $chapter->quiz ? $this->variants->questionsFor($chapter->quiz, $request->user()) : null,
+                $chapter->quiz ? $this->variants->seriesFor($chapter->quiz, $request->user()) : null,
+            ),
             'next_chapter' => $nextChapter && $nextUnlocked
                 ? ['id' => $nextChapter->id, 'title' => $nextChapter->title, 'position' => $nextChapter->position]
                 : null,
@@ -58,16 +66,20 @@ class ChapterController extends Controller
             'user_id' => $request->user()->id,
             'chapter_id' => $chapter->id,
         ]);
+        $firstRead = $progress->read_at === null;
         $progress->read_at ??= now();
         $progress->save();
         $progress->setRelation('chapter', $chapter);
         $progress->syncCompletion();
 
-        $this->audit->record($request->user(), AuditAction::ChapterRead, [
-            'chapter_id' => $chapter->id,
-            'chapter_title' => $chapter->title,
-            'course_title' => $course->title,
-        ]);
+        // Envoi automatique par l'application à la fin du chapitre : une seule entrée au journal.
+        if ($firstRead) {
+            $this->audit->record($request->user(), AuditAction::ChapterRead, [
+                'chapter_id' => $chapter->id,
+                'chapter_title' => $chapter->title,
+                'course_title' => $course->title,
+            ]);
+        }
 
         return response()->json([
             'status' => 'Chapitre marqué comme lu.',
@@ -84,7 +96,7 @@ class ChapterController extends Controller
         abort_unless(
             $this->unlock->isUnlocked($request->user(), $chapter),
             403,
-            'Chapitre verrouillé : soumettez d’abord l’interrogation du chapitre précédent.',
+            'Cette évaluation s’ouvre quand tout le cours est fait (chapitres lus et, pour l’examen, l’interrogation générale passée).',
         );
     }
 }

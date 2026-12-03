@@ -1,8 +1,8 @@
 @props(['class' => ''])
 
 @php
-    $idle = 'rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900';
-    $active = 'rounded-lg px-3 py-2 text-sm font-medium bg-indigo-50 text-indigo-700';
+    $idle = 'rounded-full px-3.5 py-2 text-sm font-medium text-slate-600 hover:bg-indigo-50 hover:text-indigo-800';
+    $active = 'rounded-full px-3.5 py-2 text-sm font-semibold bg-indigo-700 text-white shadow-sm';
 @endphp
 
 <nav {{ $attributes->merge(['class' => $class, 'aria-label' => 'Menu étudiant']) }}>
@@ -18,6 +18,12 @@
        class="{{ request()->routeIs('progress') ? $active : $idle }}">
         Ma progression
     </a>
+    @if (auth()->user()?->isStudent())
+        <a href="{{ route('certificates.index') }}"
+           class="{{ request()->routeIs('certificates.*') ? $active : $idle }}">
+            Mes brevets
+        </a>
+    @endif
     <a href="{{ route('profile') }}"
        class="{{ request()->routeIs('profile') ? $active : $idle }}">
         Mon profil

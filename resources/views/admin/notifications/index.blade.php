@@ -1,8 +1,8 @@
 <x-layouts.admin title="Mouvements">
     <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-            <h1 class="text-xl font-semibold sm:text-2xl">Notifications</h1>
-            <p class="mt-1 text-sm text-slate-600">Uniquement lorsqu’un étudiant a lu un chapitre ou terminé une interrogation.</p>
+            <h1 class="text-2xl font-extrabold sm:text-3xl">Notifications</h1>
+            <p class="mt-1 text-sm text-slate-600">Lorsqu’un étudiant lit un chapitre, termine une interrogation ou demande à changer de classe.</p>
         </div>
         @if (auth()->user()->unreadNotifications()->exists())
             <form method="POST" action="{{ route('admin.notifications.read-all') }}">

@@ -16,12 +16,14 @@ class Quiz extends Model
         'title',
         'description',
         'passing_score',
+        'questions_per_attempt',
     ];
 
     protected function casts(): array
     {
         return [
             'passing_score' => 'integer',
+            'questions_per_attempt' => 'integer',
         ];
     }
 

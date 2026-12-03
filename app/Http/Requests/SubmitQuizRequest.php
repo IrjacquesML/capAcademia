@@ -40,6 +40,15 @@ class SubmitQuizRequest extends FormRequest
         return [
             'answers' => ['required', 'array'],
             'answers.*' => ['nullable'],
+            // Numéro de série du questionnaire affiché (facultatif pour les anciennes versions de l'app).
+            'series' => ['sometimes', 'nullable', 'integer', 'min:0'],
         ];
+    }
+
+    public function series(): ?int
+    {
+        $series = $this->validated('series');
+
+        return $series === null ? null : (int) $series;
     }
 }

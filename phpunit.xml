@@ -29,5 +29,10 @@
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
+        <!-- Les tests n'appellent jamais une vraie IA (ni quota ni facturation consommés). -->
+        <env name="AI_PROVIDER" value="anthropic" force="true"/>
+        <env name="ANTHROPIC_API_KEY" value="" force="true"/>
+        <env name="GEMINI_API_KEY" value="" force="true"/>
+        <env name="DB_QUEUE_RETRY_AFTER" value="90" force="true"/>
     </php>
 </phpunit>

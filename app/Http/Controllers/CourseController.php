@@ -40,6 +40,7 @@ class CourseController extends Controller
             'faculty:id,name',
             'option:id,name',
             'promotion:id,name',
+            'sections',
             'chapters' => function ($query) use ($request): void {
                 if ($request->user()->isStudent()) {
                     $query->published();

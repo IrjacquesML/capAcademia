@@ -11,6 +11,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             AcademicSeeder::class,
             LongChaptersSeeder::class,
+            DemoDataSeeder::class,
         ]);
     }
 }

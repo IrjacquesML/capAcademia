@@ -19,6 +19,9 @@ enum AuditAction: string
     case UserCreated = 'user_created';
     case UserUpdated = 'user_updated';
     case UserDeleted = 'user_deleted';
+    case ClassChangeRequested = 'class_change_requested';
+    case ClassChangeApproved = 'class_change_approved';
+    case ClassChangeRejected = 'class_change_rejected';
 
     public function label(): string
     {
@@ -38,13 +41,16 @@ enum AuditAction: string
             self::UserCreated => 'Compte créé',
             self::UserUpdated => 'Compte modifié',
             self::UserDeleted => 'Compte supprimé',
+            self::ClassChangeRequested => 'Changement de classe demandé',
+            self::ClassChangeApproved => 'Changement de classe accepté',
+            self::ClassChangeRejected => 'Changement de classe refusé',
         };
     }
 
     public function notifiesAdmins(): bool
     {
         return match ($this) {
-            self::ChapterRead, self::QuizSubmitted => true,
+            self::ChapterRead, self::QuizSubmitted, self::ClassChangeRequested => true,
             default => false,
         };
     }

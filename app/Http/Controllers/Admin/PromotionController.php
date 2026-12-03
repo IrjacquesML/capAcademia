@@ -33,7 +33,7 @@ class PromotionController extends Controller
 
         Promotion::query()->create($data);
 
-        return redirect()->route('admin.promotions.index')->with('status', 'Promotion créée.');
+        return redirect()->route('admin.promotions.index')->with('status', 'Niveau créé.');
     }
 
     public function edit(Promotion $promotion): View
@@ -50,7 +50,7 @@ class PromotionController extends Controller
         $data['slug'] = UniqueSlug::make(Promotion::class, $data['name'], ignoreId: $promotion->id, fallback: 'promotion');
         $promotion->update($data);
 
-        return redirect()->route('admin.promotions.index')->with('status', 'Promotion mise à jour.');
+        return redirect()->route('admin.promotions.index')->with('status', 'Niveau mis à jour.');
     }
 
     public function destroy(Promotion $promotion): RedirectResponse
@@ -58,9 +58,9 @@ class PromotionController extends Controller
         try {
             $promotion->delete();
         } catch (\Throwable) {
-            return back()->with('error', 'Impossible de supprimer cette promotion : des cours ou utilisateurs y sont rattachés.');
+            return back()->with('error', 'Impossible de supprimer ce niveau : des cours ou utilisateurs y sont rattachés.');
         }
 
-        return redirect()->route('admin.promotions.index')->with('status', 'Promotion supprimée.');
+        return redirect()->route('admin.promotions.index')->with('status', 'Niveau supprimé.');
     }
 }

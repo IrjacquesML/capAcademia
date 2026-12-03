@@ -77,7 +77,7 @@ class StudentRegistrationTest extends TestCase
     {
         $faculty = Faculty::factory()->create(['name' => 'Faculté disponible']);
         $option = Option::factory()->create(['faculty_id' => $faculty->id, 'name' => 'Option disponible']);
-        $promotion = Promotion::factory()->create(['name' => 'Promotion disponible']);
+        $promotion = Promotion::factory()->create(['name' => 'Niveau disponible']);
         Course::factory()->create([
             'faculty_id' => $faculty->id,
             'option_id' => $option->id,
@@ -87,7 +87,7 @@ class StudentRegistrationTest extends TestCase
 
         $unusedFaculty = Faculty::factory()->create(['name' => 'Faculté sans cours']);
         $unusedOption = Option::factory()->create(['faculty_id' => $unusedFaculty->id, 'name' => 'Option sans cours']);
-        $unusedPromotion = Promotion::factory()->create(['name' => 'Promotion sans cours']);
+        $unusedPromotion = Promotion::factory()->create(['name' => 'Niveau sans cours']);
         Course::factory()->create([
             'faculty_id' => $unusedFaculty->id,
             'option_id' => $unusedOption->id,
@@ -99,10 +99,10 @@ class StudentRegistrationTest extends TestCase
             ->assertOk()
             ->assertSee('Faculté disponible')
             ->assertSee('Option disponible')
-            ->assertSee('Promotion disponible')
+            ->assertSee('Niveau disponible')
             ->assertDontSee('Faculté sans cours')
             ->assertDontSee('Option sans cours')
-            ->assertDontSee('Promotion sans cours');
+            ->assertDontSee('Niveau sans cours');
     }
 
     public function test_registration_rejects_an_option_from_another_faculty(): void
@@ -128,7 +128,7 @@ class StudentRegistrationTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => 'etudiant@capacademia.test']);
     }
 
-    public function test_registration_rejects_a_promotion_without_a_published_course_for_the_selected_option(): void
+    public function test_registration_rejects_a_level_without_a_published_course_for_the_selected_option(): void
     {
         $faculty = Faculty::factory()->create();
         $option = Option::factory()->create(['faculty_id' => $faculty->id]);

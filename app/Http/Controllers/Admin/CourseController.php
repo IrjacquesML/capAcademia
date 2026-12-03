@@ -7,13 +7,19 @@ use App\Models\Course;
 use App\Models\Faculty;
 use App\Models\Option;
 use App\Models\Promotion;
+use App\Services\FinalAssessmentManager;
+use App\Support\HtmlSanitizer;
 use App\Support\UniqueSlug;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class CourseController extends Controller
 {
+    public function __construct(private readonly HtmlSanitizer $sanitizer) {}
+
     public function index(Request $request): View
     {
         $courses = Course::query()
@@ -44,6 +50,8 @@ class CourseController extends Controller
         $data['is_published'] = $request->boolean('is_published');
 
         $course = Course::query()->create($data);
+        // Tout cours se termine par l'interrogation générale puis l'examen (à remplir, invisibles d'ici là).
+        app(FinalAssessmentManager::class)->ensure($course);
 
         return redirect()->route('admin.courses.show', $course)->with('status', 'Cours créé.');
     }
@@ -56,7 +64,9 @@ class CourseController extends Controller
             'faculty:id,name',
             'option:id,name',
             'promotion:id,name',
+            'sections',
             'chapters.quiz.questions',
+            'finalChapters.quiz.questions',
         ]);
 
         return view('admin.courses.show', compact('course'));
@@ -86,6 +96,21 @@ class CourseController extends Controller
         $course->update($data);
 
         return redirect()->route('admin.courses.show', $course)->with('status', 'Cours mis à jour.');
+    }
+
+    public function uploadDescriptionImage(Request $request): JsonResponse
+    {
+        $this->authorize('create', Course::class);
+
+        $data = $request->validate([
+            'image' => ['required', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
+        ]);
+
+        $path = $data['image']->storePublicly('course-descriptions', 'public');
+
+        return response()->json([
+            'url' => Storage::disk('public')->url($path),
+        ]);
     }
 
     public function destroy(Request $request, Course $course): RedirectResponse
@@ -134,6 +159,9 @@ class CourseController extends Controller
             'option_id' => ['required', 'exists:options,id'],
             'promotion_id' => ['required', 'exists:promotions,id'],
         ]);
+
+        $description = trim((string) ($data['description'] ?? ''));
+        $data['description'] = $description === '' ? null : $this->sanitizer->sanitize($description);
 
         $optionFacultyId = Option::query()->whereKey($data['option_id'])->value('faculty_id');
         abort_unless((int) $optionFacultyId === (int) $data['faculty_id'], 422, 'L’option ne correspond pas à la faculté.');

@@ -28,7 +28,24 @@ class HtmlSanitizer
         return (bool) preg_match('/<\/?[a-z][\s\S]*>/i', $content);
     }
 
-    public function sanitizeForDisplay(string $content): string
+    /**
+     * HTML sûr ET lisible à l'écran (voir ReadableHtml) : à utiliser pour tout affichage de contenu de cours.
+     * Le préfixe distingue les ancres d'intertitres quand plusieurs contenus sont sur la même page.
+     */
+    public function sanitizeForDisplay(string $content, string $idPrefix = 's'): string
+    {
+        return $this->readable($content, $idPrefix)['html'];
+    }
+
+    /**
+     * @return array{html: string, headings: list<array{id: string, level: int, text: string}>}
+     */
+    public function readable(string $content, string $idPrefix = 's'): array
+    {
+        return app(ReadableHtml::class)->render($this->safeHtml($content), $idPrefix);
+    }
+
+    private function safeHtml(string $content): string
     {
         $content = trim($content);
         if ($content === '') {
@@ -116,7 +133,7 @@ class HtmlSanitizer
 
     private function scrubAttributes(DOMElement $element): void
     {
-        $allowed = ['style', 'href', 'src', 'alt', 'colspan', 'rowspan', 'class'];
+        $allowed = ['style', 'href', 'src', 'alt', 'colspan', 'rowspan', 'class', 'type'];
         $remove = [];
 
         foreach ($element->attributes ?? [] as $attribute) {

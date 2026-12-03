@@ -13,7 +13,7 @@ class WordHtmlConverter
 
     /**
      * @param  array<string, int>  $headingMap
-     * @param  array<int, array<int, bool>>  $numbering  numId => [ilvl => isOrdered]
+     * @param  array<int, array<int, string>>  $numbering  numId => [ilvl => numFmt]
      * @param  array<string, array{type: string, target: string}>  $rels
      */
     public function __construct(
@@ -30,7 +30,7 @@ class WordHtmlConverter
      *     html: string,
      *     innerHtml: string,
      *     bold: bool,
-     *     list: ?array{numId: int, ilvl: int, ordered: bool}
+     *     list: ?array{numId: int, ilvl: int, ordered: bool, format: string}
      * }
      */
     public function convertBlock(DOMXPath $xpath, DOMElement $node): array
@@ -41,11 +41,13 @@ class WordHtmlConverter
             return [
                 'kind' => 'table',
                 'level' => 0,
-                'text' => trim(html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8')),
+                // Une espace entre les cellules : « 255 248 0 0 », et non « 25524800 » (pris pour du texte codé).
+                'text' => trim((string) preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags(str_replace(['</td>', '</th>', '</p>', '</li>'], [' </td>', ' </th>', ' </p>', ' </li>'], $html)), ENT_QUOTES | ENT_HTML5, 'UTF-8'))),
                 'html' => $html,
                 'innerHtml' => $html,
                 'bold' => false,
                 'list' => null,
+                'style' => '',
             ];
         }
 
@@ -60,7 +62,7 @@ class WordHtmlConverter
      *     html: string,
      *     innerHtml: string,
      *     bold: bool,
-     *     list: ?array{numId: int, ilvl: int, ordered: bool}
+     *     list: ?array{numId: int, ilvl: int, ordered: bool, format: string}
      * }
      */
     private function convertParagraph(DOMXPath $xpath, DOMElement $paragraph): array
@@ -76,13 +78,36 @@ class WordHtmlConverter
         $text = trim(html_entity_decode(strip_tags(str_replace('<br>', ' ', $inner)), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
         $text = trim(preg_replace('/\s+/u', ' ', $text) ?? $text);
 
-        $styles = ['text-align: justify'];
+        $alignment = $xpath->query('./w:pPr/w:jc', $paragraph)->item(0);
+        $alignmentValue = $alignment instanceof DOMElement ? $alignment->getAttribute('w:val') : '';
+        $styles = ['text-align: '.match ($alignmentValue) {
+            'left', 'start' => 'left',
+            'center' => 'center',
+            'right', 'end' => 'right',
+            default => 'justify',
+        }];
 
         $indent = $xpath->query('./w:pPr/w:ind', $paragraph)->item(0);
         if ($indent instanceof DOMElement) {
-            $left = $indent->getAttribute('w:left');
-            if ($left !== '' && is_numeric($left) && (int) $left > 0) {
-                $styles[] = 'margin-left: '.round(((int) $left) / 20).'pt';
+            foreach (['left' => 'margin-left', 'right' => 'margin-right', 'firstLine' => 'text-indent'] as $attribute => $property) {
+                $value = $indent->getAttribute('w:'.$attribute);
+                if ($value !== '' && is_numeric($value) && (int) $value !== 0) {
+                    $styles[] = $property.': '.round(((int) $value) / 20).'pt';
+                }
+            }
+            $hanging = $indent->getAttribute('w:hanging');
+            if ($hanging !== '' && is_numeric($hanging) && (int) $hanging > 0) {
+                $styles[] = 'text-indent: -'.round(((int) $hanging) / 20).'pt';
+            }
+        }
+
+        $spacing = $xpath->query('./w:pPr/w:spacing', $paragraph)->item(0);
+        if ($spacing instanceof DOMElement) {
+            foreach (['before' => 'margin-top', 'after' => 'margin-bottom'] as $attribute => $property) {
+                $value = $spacing->getAttribute('w:'.$attribute);
+                if ($value !== '' && is_numeric($value) && (int) $value > 0) {
+                    $styles[] = $property.': '.round(((int) $value) / 20).'pt';
+                }
             }
         }
 
@@ -98,7 +123,7 @@ class WordHtmlConverter
         $bold = $xpath->query('.//w:b[not(@w:val="0") and not(@w:val="false")]', $paragraph)->length > 0;
 
         $tag = match (true) {
-            $level >= 3 && $level <= 6 => 'h'.$level,
+            $level >= 1 && $level <= 6 => 'h'.max(3, $level),
             default => 'p',
         };
 
@@ -115,11 +140,12 @@ class WordHtmlConverter
             'innerHtml' => $inner,
             'bold' => $bold,
             'list' => $list,
+            'style' => $styleId,
         ];
     }
 
     /**
-     * @return ?array{numId: int, ilvl: int, ordered: bool}
+     * @return ?array{numId: int, ilvl: int, ordered: bool, format: string}
      */
     private function listMeta(DOMXPath $xpath, DOMElement $paragraph): ?array
     {
@@ -131,9 +157,10 @@ class WordHtmlConverter
         $numId = (int) $numIdNode->getAttribute('w:val');
         $ilvlNode = $xpath->query('./w:pPr/w:numPr/w:ilvl', $paragraph)->item(0);
         $ilvl = $ilvlNode instanceof DOMElement ? (int) $ilvlNode->getAttribute('w:val') : 0;
-        $ordered = $this->numbering[$numId][$ilvl] ?? false;
+        $format = $this->numbering[$numId][$ilvl] ?? 'bullet';
+        $ordered = ! in_array($format, ['bullet', 'none'], true);
 
-        return ['numId' => $numId, 'ilvl' => $ilvl, 'ordered' => $ordered];
+        return ['numId' => $numId, 'ilvl' => $ilvl, 'ordered' => $ordered, 'format' => $format];
     }
 
     private function convertTable(DOMXPath $xpath, DOMElement $table): string
@@ -184,18 +211,45 @@ class WordHtmlConverter
             }
         }
 
+        // Paragraphes de la cellule ; les éléments de liste consécutifs forment une vraie liste
+        // (<ul> à puces ou <ol> numérotée), comme dans Word, au lieu de simples paragraphes.
         $inner = '';
+        $openList = null;
         foreach ($xpath->query('./w:p|./w:tbl', $cell) as $child) {
             if (! $child instanceof DOMElement) {
                 continue;
             }
+            $list = $child->localName === 'p' ? $this->listMeta($xpath, $child) : null;
+            $listTag = $list === null || $list['format'] === 'none' ? null : ($list['ordered'] ? 'ol' : 'ul');
+
+            if ($openList !== null && $openList !== $listTag) {
+                $inner .= '</'.$openList.'>';
+                $openList = null;
+            }
+
             if ($child->localName === 'tbl') {
                 $inner .= $this->convertTable($xpath, $child);
 
                 continue;
             }
+
             $html = $this->convertInline($xpath, $child);
-            $inner .= $html === '' ? '' : '<p>'.$html.'</p>';
+            if ($html === '') {
+                continue;
+            }
+
+            if ($listTag !== null) {
+                if ($openList === null) {
+                    $inner .= '<'.$listTag.'>';
+                    $openList = $listTag;
+                }
+                $inner .= '<li>'.$html.'</li>';
+            } else {
+                $inner .= '<p>'.$html.'</p>';
+            }
+        }
+        if ($openList !== null) {
+            $inner .= '</'.$openList.'>';
         }
 
         $attrs = $colspan > 1 ? ' colspan="'.$colspan.'"' : '';
@@ -239,7 +293,7 @@ class WordHtmlConverter
                 continue;
             }
 
-            if (in_array($name, ['drawing', 'pict', 'object'], true)) {
+            if (in_array($name, ['drawing', 'pict', 'object', 'AlternateContent'], true)) {
                 $html .= $this->convertImage($xpath, $child);
 
                 continue;
@@ -276,7 +330,7 @@ class WordHtmlConverter
 
                 continue;
             }
-            if (in_array($name, ['drawing', 'pict', 'object'], true)) {
+            if (in_array($name, ['drawing', 'pict', 'object', 'AlternateContent'], true)) {
                 $inner .= $this->convertImage($xpath, $child);
             }
         }
@@ -361,12 +415,20 @@ class WordHtmlConverter
         return $html;
     }
 
+    /**
+     * Image Word (dessin, image flottante, cadre mc:AlternateContent, ancien format VML) → <img>.
+     * Le texte alternatif et la largeur choisie dans Word sont conservés.
+     * Une zone de texte sans image est rendue comme texte, pour ne rien perdre.
+     */
     private function convertImage(DOMXPath $xpath, DOMElement $node): string
     {
         $id = '';
         foreach ($xpath->query('.//*[local-name()="blip"]', $node) as $blip) {
             if ($blip instanceof DOMElement) {
-                $id = $blip->getAttributeNS(self::RELS_NS, 'embed') ?: $blip->getAttribute('r:embed');
+                $id = $blip->getAttributeNS(self::RELS_NS, 'embed')
+                    ?: $blip->getAttribute('r:embed')
+                    ?: $blip->getAttributeNS(self::RELS_NS, 'link')
+                    ?: $blip->getAttribute('r:link');
                 break;
             }
         }
@@ -381,10 +443,70 @@ class WordHtmlConverter
         }
 
         if ($id === '' || ! isset($this->rels[$id]) || $this->rels[$id]['type'] !== 'image') {
-            return '';
+            return $this->convertTextBox($xpath, $node);
         }
 
-        return '<img src="media://'.e($id).'" alt="">';
+        $alt = '';
+        $docPr = $xpath->query('.//*[local-name()="docPr"]', $node)->item(0);
+        if ($docPr instanceof DOMElement) {
+            $alt = trim($docPr->getAttribute('descr') ?: $docPr->getAttribute('title'));
+        }
+
+        $style = '';
+        $extent = $xpath->query('.//*[local-name()="extent"]', $node)->item(0);
+        if ($extent instanceof DOMElement) {
+            // Largeur Word en EMU (914 400 par pouce, 96 px par pouce).
+            $width = (int) round(((int) $extent->getAttribute('cx')) / 9525);
+            if ($width > 0) {
+                $style = ' style="width: '.$width.'px"';
+            }
+        }
+
+        // Image groupée avec des zones de texte (légende, encadré de tarifs…) : on garde aussi leur texte.
+        $text = $this->convertTextBox($xpath, $node);
+
+        return '<img src="media://'.e($id).'" alt="'.e($alt).'"'.$style.'>'.($text !== '' ? '<br>'.$text : '');
+    }
+
+    /**
+     * Zones de texte d'un dessin (schéma, organigramme, encadré) : le texte de TOUTES les zones est
+     * conservé, une zone par ligne. Un schéma Word en contient souvent plusieurs, groupées.
+     *
+     * Word enregistre le dessin deux fois dans mc:AlternateContent (version moderne mc:Choice et copie
+     * de secours VML mc:Fallback) : on ne lit qu'une des deux, sinon chaque texte apparaîtrait en double.
+     */
+    private function convertTextBox(DOMXPath $xpath, DOMElement $node): string
+    {
+        $scope = $node;
+        if ($node->localName === 'AlternateContent') {
+            foreach (['Choice', 'Fallback'] as $branch) {
+                $candidate = $xpath->query('./*[local-name()="'.$branch.'"]', $node)->item(0);
+                if ($candidate instanceof DOMElement && $xpath->query('.//*[local-name()="txbxContent"]', $candidate)->length > 0) {
+                    $scope = $candidate;
+                    break;
+                }
+            }
+        }
+
+        $lines = [];
+        // Zones de premier niveau seulement (une zone imbriquée est lue avec sa zone parente).
+        $boxes = $xpath->query('.//*[local-name()="txbxContent"][not(ancestor::*[local-name()="txbxContent"])]', $scope);
+        foreach ($boxes as $box) {
+            $boxLines = [];
+            foreach ($xpath->query('./*[local-name()="p"]', $box) as $paragraph) {
+                if ($paragraph instanceof DOMElement) {
+                    $line = trim($this->convertInline($xpath, $paragraph));
+                    if ($line !== '') {
+                        $boxLines[] = $line;
+                    }
+                }
+            }
+            if ($boxLines !== []) {
+                $lines[] = implode(' ', $boxLines);
+            }
+        }
+
+        return $lines === [] ? '' : implode('<br>', $lines);
     }
 
     private function hyperlinkHref(DOMElement $link): ?string

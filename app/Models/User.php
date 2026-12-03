@@ -20,6 +20,7 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'profile_photo_path',
         'role',
         'faculty_id',
         'option_id',
@@ -60,6 +61,11 @@ class User extends Authenticatable
     public function promotion(): BelongsTo
     {
         return $this->belongsTo(Promotion::class);
+    }
+
+    public function classChangeRequests(): HasMany
+    {
+        return $this->hasMany(ClassChangeRequest::class);
     }
 
     public function quizAttempts(): HasMany
@@ -110,6 +116,17 @@ class User extends Authenticatable
     public function roleLabel(): string
     {
         return $this->role->label();
+    }
+
+    public function profilePhotoUrl(): ?string
+    {
+        if (! $this->profile_photo_path) {
+            return null;
+        }
+
+        // URL construite sur l'hôte de la requête en cours (et non APP_URL) : la photo s'affiche
+        // que le site soit ouvert via localhost, 127.0.0.1:8000, une IP du réseau ou l'app mobile.
+        return url('storage/'.ltrim($this->profile_photo_path, '/'));
     }
 
     /**

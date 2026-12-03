@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api/api_client.dart';
 import '../models/models.dart';
 import '../state/session.dart';
+import '../widgets/user_avatar.dart';
 import 'chapter_screen.dart';
 import 'course_detail_screen.dart';
 
@@ -57,7 +58,15 @@ class _HomeScreenState extends State<HomeScreen> {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text('Bonjour ${dashboard.user.name}', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+          Row(
+            children: [
+              UserAvatar(user: dashboard.user, radius: 24),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text('Bonjour ${dashboard.user.name}', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+              ),
+            ],
+          ),
           const SizedBox(height: 4),
           Text(dashboard.user.academicLine, style: const TextStyle(color: Color(0xFF475569))),
           const SizedBox(height: 16),
@@ -105,7 +114,7 @@ class _HomeScreenState extends State<HomeScreen> {
           if (dashboard.courses.isEmpty)
             const Padding(
               padding: EdgeInsets.only(top: 24),
-              child: Text('Aucun cours n’est disponible pour votre faculté, option et promotion.'),
+              child: Text('Aucun cours n’est disponible pour votre faculté, option et niveau.'),
             ),
         ],
       ),

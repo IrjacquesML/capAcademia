@@ -1,44 +1,40 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <x-layouts.meta />
-    <title>Connexion — CapAcademia</title>
-</head>
-<body class="min-h-screen bg-indigo-600 sm:bg-slate-100">
-    <div class="flex min-h-screen flex-col sm:items-center sm:justify-center sm:p-6"
-         style="padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom)">
-        <div class="flex flex-1 flex-col justify-center px-6 py-10 text-white sm:hidden">
-            <x-brand size="lg" light class="mb-3" />
-            <h1 class="mt-2 text-3xl font-semibold">Vos cours, toujours avec vous</h1>
-            <p class="mt-3 text-indigo-100">Connectez-vous pour continuer l’étude sur téléphone comme sur ordinateur.</p>
+<x-layouts.auth title="Connexion">
+    <form method="POST" action="{{ route('login') }}">
+        @csrf
+        <h2 class="text-2xl font-extrabold tracking-tight text-indigo-950">Connexion</h2>
+        <p class="mb-6 mt-1 text-sm text-slate-500">Heureux de vous revoir sur CapAcademia.</p>
+
+        @if (session('status'))
+            <p class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{{ session('status') }}</p>
+        @endif
+
+        <label for="email" class="mb-1.5 block text-sm font-semibold text-slate-700">E-mail</label>
+        <input id="email" type="email" name="email" value="{{ old('email') }}" required autocomplete="username"
+               placeholder="prenom.nom@univ.test"
+               class="mb-4 min-h-12 w-full rounded-xl border px-4 py-3">
+
+        <div class="mb-1.5 flex items-center justify-between">
+            <label for="password" class="block text-sm font-semibold text-slate-700">Mot de passe</label>
+            <a href="{{ route('password.request') }}" class="text-sm font-medium text-indigo-700 hover:underline">Mot de passe oublié ?</a>
+        </div>
+        <input id="password" type="password" name="password" required autocomplete="current-password"
+               class="mb-4 min-h-12 w-full rounded-xl border px-4 py-3">
+
+        @error('email')
+            <p class="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{{ $message }}</p>
+        @enderror
+
+        <button class="min-h-12 w-full rounded-xl bg-indigo-700 py-3 font-semibold text-white shadow-lift hover:bg-indigo-800">
+            Se connecter
+        </button>
+
+        <div class="my-6 flex items-center gap-3 text-xs uppercase tracking-wider text-slate-400">
+            <span class="h-px flex-1 bg-slate-200"></span> Nouveau sur la plateforme ? <span class="h-px flex-1 bg-slate-200"></span>
         </div>
 
-        <form method="POST" action="{{ route('login') }}"
-              class="w-full rounded-t-3xl bg-white p-6 shadow-lg sm:max-w-sm sm:rounded-2xl sm:p-8">
-            @csrf
-            <x-brand size="lg" class="mb-4 hidden sm:flex" />
-            <h2 class="mb-6 text-xl font-semibold text-slate-900">Connexion</h2>
-
-            <label class="mb-2 block text-sm">E-mail</label>
-            <input type="email" name="email" value="{{ old('email') }}" required autocomplete="username"
-                   class="mb-4 min-h-12 w-full rounded-xl border px-3 py-3">
-
-            <label class="mb-2 block text-sm">Mot de passe</label>
-            <input type="password" name="password" required autocomplete="current-password"
-                   class="mb-4 min-h-12 w-full rounded-xl border px-3 py-3">
-
-            @error('email')
-                <p class="mb-4 text-sm text-red-600">{{ $message }}</p>
-            @enderror
-
-            <button class="min-h-12 w-full rounded-xl bg-indigo-600 py-3 font-medium text-white hover:bg-indigo-700">
-                Se connecter
-            </button>
-            <p class="mt-4 text-center text-sm text-slate-600">
-                Pas encore de compte ?
-                <a href="{{ route('register') }}" class="font-medium text-indigo-700 hover:underline">Créer un compte étudiant</a>
-            </p>
-        </form>
-    </div>
-</body>
-</html>
+        <a href="{{ route('register') }}"
+           class="flex min-h-12 w-full items-center justify-center rounded-xl border-2 border-indigo-100 font-semibold text-indigo-800 hover:border-indigo-300 hover:bg-indigo-50">
+            Créer un compte étudiant
+        </a>
+    </form>
+</x-layouts.auth>

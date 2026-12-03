@@ -1,36 +1,58 @@
 <x-layouts.admin title="Tableau de bord">
-    <p class="text-sm text-slate-500">{{ $user->roleLabel() }}</p>
-    <h1 class="mb-1 text-xl font-semibold sm:mb-2 sm:text-2xl">Administration CapAcademia</h1>
-    <p class="mb-5 text-sm text-slate-600 sm:mb-8 sm:text-base">
-        {{ $user->isSuperAdmin()
-            ? 'Vous gérez toute la plateforme : facultés, utilisateurs, cours et imports Word.'
-            : 'Vous gérez les utilisateurs (étudiants et enseignants) et les cours de votre périmètre.' }}
-    </p>
+    <section class="relative mb-5 overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-950 via-indigo-800 to-indigo-600 p-5 text-white shadow-lift sm:mb-8 sm:p-8">
+        <div aria-hidden="true" class="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-gold-400/25 blur-3xl"></div>
+        <div class="relative">
+            <p class="inline-flex rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-gold-200 ring-1 ring-white/15">{{ $user->roleLabel() }}</p>
+            <h1 class="mt-3 text-2xl font-extrabold text-white sm:text-3xl">Administration CapAcademia</h1>
+            <p class="mt-2 max-w-2xl text-sm text-indigo-100 sm:text-base">
+                {{ $user->isSuperAdmin()
+                    ? 'Vous gérez toute la plateforme : facultés, utilisateurs, cours et imports Word.'
+                    : 'Vous gérez les utilisateurs (étudiants et enseignants) et les cours de votre périmètre.' }}
+            </p>
+        </div>
+    </section>
 
     <div class="mb-5 grid grid-cols-2 gap-2 sm:mb-8 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
-        <div class="flex aspect-square min-w-0 flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white p-2 text-center shadow-sm sm:aspect-auto sm:items-start sm:p-5 sm:text-left">
-            <p class="line-clamp-2 text-[11px] font-medium leading-tight text-slate-500 sm:text-sm">Facultés</p>
-            <p class="mt-1 text-xl font-semibold tabular-nums sm:text-2xl">{{ $stats['faculties'] }}</p>
+        <div class="flex min-w-0 items-center gap-3 rounded-2xl border bg-white p-4 sm:gap-4 sm:p-5">
+            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700"><x-icon name="building" class="h-5 w-5" /></span>
+            <div class="min-w-0">
+                <p class="text-2xl font-extrabold tabular-nums text-indigo-950">{{ $stats['faculties'] }}</p>
+                <p class="truncate text-xs font-medium text-slate-500 sm:text-sm">Facultés</p>
+            </div>
         </div>
-        <div class="flex aspect-square min-w-0 flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white p-2 text-center shadow-sm sm:aspect-auto sm:items-start sm:p-5 sm:text-left">
-            <p class="line-clamp-2 text-[11px] font-medium leading-tight text-slate-500 sm:text-sm">Utilisateurs</p>
-            <p class="mt-1 text-xl font-semibold tabular-nums sm:text-2xl">{{ $stats['users'] }}</p>
+        <div class="flex min-w-0 items-center gap-3 rounded-2xl border bg-white p-4 sm:gap-4 sm:p-5">
+            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700"><x-icon name="users" class="h-5 w-5" /></span>
+            <div class="min-w-0">
+                <p class="text-2xl font-extrabold tabular-nums text-indigo-950">{{ $stats['users'] }}</p>
+                <p class="truncate text-xs font-medium text-slate-500 sm:text-sm">Utilisateurs</p>
+            </div>
         </div>
-        <div class="flex aspect-square min-w-0 flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white p-2 text-center shadow-sm sm:aspect-auto sm:items-start sm:p-5 sm:text-left">
-            <p class="line-clamp-2 text-[11px] font-medium leading-tight text-slate-500 sm:text-sm">Cours</p>
-            <p class="mt-1 text-xl font-semibold tabular-nums sm:text-2xl">{{ $stats['courses'] }}</p>
+        <div class="flex min-w-0 items-center gap-3 rounded-2xl border bg-white p-4 sm:gap-4 sm:p-5">
+            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><x-icon name="book" class="h-5 w-5" /></span>
+            <div class="min-w-0">
+                <p class="text-2xl font-extrabold tabular-nums text-indigo-950">{{ $stats['courses'] }}</p>
+                <p class="truncate text-xs font-medium text-slate-500 sm:text-sm">Cours</p>
+            </div>
         </div>
-        <div class="flex aspect-square min-w-0 flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white p-2 text-center shadow-sm sm:aspect-auto sm:items-start sm:p-5 sm:text-left">
-            <p class="line-clamp-2 text-[11px] font-medium leading-tight text-slate-500 sm:text-sm">Cours publiés</p>
-            <p class="mt-1 text-xl font-semibold tabular-nums sm:text-2xl">{{ $stats['published'] }}</p>
+        <div class="flex min-w-0 items-center gap-3 rounded-2xl border bg-white p-4 sm:gap-4 sm:p-5">
+            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gold-50 text-gold-700"><x-icon name="chart" class="h-5 w-5" /></span>
+            <div class="min-w-0">
+                <p class="text-2xl font-extrabold tabular-nums text-indigo-950">{{ $stats['published'] }}</p>
+                <p class="truncate text-xs font-medium text-slate-500 sm:text-sm">Cours publiés</p>
+            </div>
         </div>
     </div>
 
     <div class="mb-6 grid grid-cols-3 gap-2 sm:mb-8 sm:flex sm:flex-wrap sm:gap-3">
         <a href="{{ route('admin.courses.create') }}"
-           class="flex aspect-square min-w-0 flex-col items-center justify-center gap-2 rounded-2xl bg-indigo-600 p-2 text-center text-[11px] font-medium leading-tight text-white shadow-sm hover:bg-indigo-700 sm:aspect-auto sm:min-h-11 sm:flex-row sm:px-4 sm:py-2 sm:text-sm">
+           class="flex aspect-square min-w-0 flex-col items-center justify-center gap-2 rounded-2xl bg-indigo-700 p-2 text-center text-[11px] font-medium leading-tight text-white shadow-sm hover:bg-indigo-800 sm:aspect-auto sm:min-h-11 sm:flex-row sm:px-4 sm:py-2 sm:text-sm">
             <x-icon name="plus" class="h-6 w-6 sm:h-4 sm:w-4" />
             Nouveau cours
+        </a>
+        <a href="{{ route('admin.courses.ai.create') }}"
+           class="flex aspect-square min-w-0 flex-col items-center justify-center gap-2 rounded-2xl bg-gradient-to-br from-violet-600 to-indigo-700 p-2 text-center text-[11px] font-semibold leading-tight text-white shadow-sm hover:from-violet-700 hover:to-indigo-800 sm:aspect-auto sm:min-h-11 sm:flex-row sm:px-4 sm:py-2 sm:text-sm">
+            <span aria-hidden="true" class="text-lg leading-none sm:text-base">✨</span>
+            Créer avec l’IA
         </a>
         <a href="{{ route('admin.courses.import') }}"
            class="flex aspect-square min-w-0 flex-col items-center justify-center gap-2 rounded-2xl border border-indigo-200 bg-indigo-50 p-2 text-center text-[11px] font-medium leading-tight text-indigo-800 shadow-sm hover:border-indigo-400 sm:aspect-auto sm:min-h-11 sm:flex-row sm:px-4 sm:py-2 sm:text-sm">
@@ -61,14 +83,14 @@
             <a href="{{ route('admin.promotions.create') }}"
                class="flex aspect-square min-w-0 flex-col items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white p-2 text-center text-[11px] font-medium leading-tight text-slate-800 shadow-sm hover:border-indigo-300 sm:aspect-auto sm:min-h-11 sm:flex-row sm:px-4 sm:py-2 sm:text-sm">
                 <x-icon name="plus" class="h-6 w-6 sm:h-4 sm:w-4" />
-                Nouvelle promotion
+                Nouveau niveau
             </a>
         @endif
     </div>
 
     <div class="mb-8">
         <div class="mb-3 flex items-center justify-between sm:mb-4">
-            <h2 class="font-medium">Derniers mouvements</h2>
+            <h2 class="text-lg font-bold text-indigo-950">Derniers mouvements</h2>
             <a href="{{ route('admin.notifications.index') }}" class="text-sm text-indigo-700">Tout voir</a>
         </div>
 
@@ -88,7 +110,7 @@
         </div>
     </div>
 
-    <h2 class="mb-3 font-medium sm:mb-4">Derniers cours</h2>
+    <h2 class="mb-3 text-lg font-bold text-indigo-950 sm:mb-4">Derniers cours</h2>
 
     <div class="grid grid-cols-2 gap-3 sm:hidden">
         @forelse ($latestCourses as $course)
@@ -118,12 +140,12 @@
                class="mb-3 block rounded-xl border bg-white p-5 hover:border-indigo-300">
                 <p class="font-medium">{{ $course->title }}</p>
                 <p class="mt-1 text-sm text-slate-500">
-                    {{ $course->faculty->name }} · {{ $course->option->name }} · {{ $course->promotion->name }}
+                    {{ $course->faculty->name }} · {{ $course->option->name }} · Niveau {{ $course->promotion->name }}
                     · {{ $course->is_published ? 'Publié' : 'Brouillon' }}
                 </p>
             </a>
         @empty
-            <p class="rounded-xl border border-dashed bg-white p-8 text-center text-slate-500">
+            <p class="rounded-2xl border-2 border-dashed border-slate-200 bg-white/60 p-8 text-center text-slate-500">
                 Aucun cours pour le moment. Créez-en un ou importez un fichier Word.
             </p>
         @endforelse

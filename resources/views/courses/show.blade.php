@@ -1,47 +1,27 @@
 <x-layouts.app :title="$course->title">
-    <a href="{{ route('courses.index') }}" class="text-sm text-indigo-700">← Tous les cours</a>
-    <h1 class="mt-3 text-xl font-semibold sm:text-2xl">{{ $course->title }}</h1>
-    <p class="mb-2 text-sm text-slate-600 sm:text-base">
-        {{ $course->faculty->name }} · {{ $course->option->name }} · {{ $course->promotion->name }}
-    </p>
+    {{-- Interface de lecture CENTRÉE : une colonne de lecture confortable (≈ 768 px), quel que soit l'écran. --}}
+    <div class="mx-auto w-full max-w-3xl">
+    <a href="{{ route('courses.index') }}" class="back-link inline-flex items-center gap-1 text-sm font-semibold text-indigo-700 hover:underline">← Tous les cours</a>
 
-    @if ($course->description)
-        <p class="mb-6 text-justify text-slate-700 hyphens-auto">{{ $course->description }}</p>
-    @endif
+    <section class="mt-3 mb-6 rounded-3xl border bg-white p-5 sm:p-8">
+        <div class="flex items-start gap-4">
+            <x-course-badge :course="$course" size="h-14 w-14 text-lg" />
+            <div class="min-w-0">
+                <h1 class="text-2xl font-extrabold sm:text-3xl">{{ $course->title }}</h1>
+                <p class="mt-1 text-sm text-slate-500 sm:text-base">
+                    {{ $course->faculty->name }} · {{ $course->option->name }} · Niveau {{ $course->promotion->name }}
+                </p>
+            </div>
+        </div>
 
-    <p class="mb-6 rounded-lg bg-indigo-50 px-4 py-3 text-sm text-indigo-900">
-        Progression obligatoire : chaque chapitre se débloque après la soumission de l’interrogation du chapitre précédent.
-    </p>
-
-    <h2 class="mb-4 font-medium">Chapitres</h2>
-    @forelse ($course->chapters as $chapter)
-        @php
-            $progress = $chapter->progress->first();
-            $unlocked = (bool) $chapter->is_unlocked;
-            $submitted = $chapter->quiz && $chapter->quiz->attempts->isNotEmpty();
-        @endphp
-
-        @if ($unlocked)
-            <a href="{{ route('chapters.show', [$course, $chapter]) }}"
-               class="mb-3 flex flex-col gap-2 rounded-xl border bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5 hover:border-indigo-300">
-                <span class="font-medium">{{ $chapter->position }}. {{ $chapter->title }}</span>
-                @if ($progress?->completed_at)
-                    <span class="text-sm text-emerald-700">Validé</span>
-                @elseif ($submitted)
-                    <span class="text-sm text-indigo-700">Interrogation envoyée</span>
-                @elseif ($progress?->read_at)
-                    <span class="text-sm text-amber-700">En cours</span>
-                @else
-                    <span class="text-sm text-slate-500">À étudier</span>
-                @endif
-            </a>
-        @else
-            <div class="mb-3 flex flex-col gap-2 rounded-xl border border-dashed bg-slate-100 p-4 text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-                <span class="font-medium">{{ $chapter->position }}. {{ $chapter->title }}</span>
-                <span class="text-sm">Verrouillé</span>
+        @if ($course->description)
+            <div class="course-description mt-5 text-justify leading-relaxed text-slate-700 hyphens-auto">
+                {!! app(\App\Support\HtmlSanitizer::class)->sanitizeForDisplay((string) $course->description) !!}
             </div>
         @endif
-    @empty
-        <p class="text-slate-500">Aucun chapitre publié pour le moment.</p>
-    @endforelse
+    </section>
+
+    {{-- Le cours s'affiche en entier : sommaire, parties, chapitres, puis interrogation générale et examen. --}}
+    @include('courses.partials.document')
+    </div>
 </x-layouts.app>

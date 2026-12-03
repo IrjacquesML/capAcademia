@@ -27,8 +27,10 @@ class SaveChapterQuizRequest extends FormRequest
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'],
             'passing_score' => ['required', 'integer', 'min:1', 'max:100'],
+            'questions_per_attempt' => ['nullable', 'integer', 'min:1', 'max:40'],
             'questions' => ['required', 'array', 'min:1', 'max:40'],
             'questions.*.prompt' => ['required', 'string', 'max:2000'],
+            'questions.*.image_url' => ['nullable', 'string', 'max:2048', 'regex:#^(/storage/|https?://)#i'],
             'questions.*.type' => ['required', Rule::enum(QuestionType::class)],
             'questions.*.points' => ['required', 'integer', 'min:1', 'max:20'],
             'questions.*.choices' => ['nullable', 'array', 'max:8'],
@@ -94,6 +96,7 @@ class SaveChapterQuizRequest extends FormRequest
      *     title: string,
      *     description: ?string,
      *     passing_score: int,
+     *     questions_per_attempt: ?int,
      *     questions: list<array{
      *         prompt: string,
      *         type: QuestionType,
@@ -115,6 +118,7 @@ class SaveChapterQuizRequest extends FormRequest
             $type = QuestionType::from((string) $raw['type']);
             $item = [
                 'prompt' => trim((string) $raw['prompt']),
+                'image_url' => filled($raw['image_url'] ?? null) ? trim((string) $raw['image_url']) : null,
                 'type' => $type,
                 'points' => max(1, (int) ($raw['points'] ?? 1)),
             ];
@@ -144,6 +148,9 @@ class SaveChapterQuizRequest extends FormRequest
             'title' => trim((string) $this->input('title')),
             'description' => trim((string) $this->input('description')) ?: null,
             'passing_score' => (int) $this->input('passing_score', 50),
+            'questions_per_attempt' => $this->filled('questions_per_attempt') && (int) $this->input('questions_per_attempt') < count($questions)
+                ? (int) $this->input('questions_per_attempt')
+                : null,
             'questions' => $questions,
         ];
     }

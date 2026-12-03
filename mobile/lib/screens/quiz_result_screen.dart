@@ -59,6 +59,16 @@ class QuizResultScreen extends StatelessWidget {
                       'Question ${i + 1} — ${attempt.breakdown[i]['prompt'] ?? ''}',
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
+                    if ((attempt.breakdown[i]['image_url'] ?? '').toString().isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Image.network(
+                          attempt.breakdown[i]['image_url'].toString(),
+                          height: 160,
+                          fit: BoxFit.contain,
+                          errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),
+                        ),
+                      ),
                     const SizedBox(height: 8),
                     Text(
                       (attempt.breakdown[i]['correct'] == true) ? 'Correct' : 'Incorrect',

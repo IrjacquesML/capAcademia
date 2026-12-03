@@ -16,6 +16,9 @@ class Chapter extends Model
 
     protected $fillable = [
         'course_id',
+        'section_id',
+        'is_final',
+        'final_type',
         'title',
         'slug',
         'content',
@@ -27,6 +30,7 @@ class Chapter extends Model
     {
         return [
             'is_published' => 'boolean',
+            'is_final' => 'boolean',
             'position' => 'integer',
         ];
     }
@@ -36,10 +40,29 @@ class Chapter extends Model
         return $this->belongsTo(Course::class);
     }
 
+    public function section(): BelongsTo
+    {
+        return $this->belongsTo(CourseSection::class, 'section_id');
+    }
+
     public function renderedHtml(): string
     {
-        return app(HtmlSanitizer::class)->sanitizeForDisplay((string) $this->content);
+        return $this->readable()['html'];
     }
+
+    /**
+     * Contenu prêt à lire (voir ReadableHtml) et ses intertitres, pour le sommaire « Dans ce chapitre ».
+     * Ancres préfixées par le chapitre : plusieurs chapitres peuvent être affichés sur la même page.
+     *
+     * @return array{html: string, headings: list<array{id: string, level: int, text: string}>}
+     */
+    public function readable(): array
+    {
+        return $this->readableCache ??= app(HtmlSanitizer::class)->readable((string) $this->content, 'c'.$this->id);
+    }
+
+    /** @var array{html: string, headings: list<array{id: string, level: int, text: string}>}|null */
+    private ?array $readableCache = null;
 
     /**
      * Relation au pluriel requise par le scoped route binding Laravel ({quiz}).

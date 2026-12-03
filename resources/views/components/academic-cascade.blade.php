@@ -15,7 +15,7 @@
     $field = 'mb-4 min-h-12 w-full rounded-xl border px-3 py-3';
 @endphp
 
-<label class="mb-2 block text-sm">Faculté</label>
+<label class="mb-1.5 block text-sm font-semibold text-slate-700">Faculté</label>
 <select name="faculty_id" id="faculty_id" @required(true) @disabled($lockFaculty)
         class="{{ $field }}">
     <option value="">Choisir…</option>
@@ -29,13 +29,13 @@
     <input type="hidden" name="faculty_id" value="{{ $selectedFaculty }}">
 @endif
 
-<label class="mb-2 block text-sm">Option</label>
+<label class="mb-1.5 block text-sm font-semibold text-slate-700">Option</label>
 <select name="option_id" id="option_id" @required($requireOption) class="{{ $field }}">
     <option value="">Choisir…</option>
 </select>
 
 @if ($promotions || $promotionsJson !== null)
-    <label class="mb-2 block text-sm">Promotion</label>
+    <label class="mb-1.5 block text-sm font-semibold text-slate-700">Niveau</label>
     <select name="promotion_id" id="promotion_id" @required($requirePromotion) class="{{ $field }}">
         <option value="">Choisir…</option>
         @foreach ($promotions ?? [] as $promotion)
