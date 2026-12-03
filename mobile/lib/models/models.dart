@@ -8,7 +8,10 @@ class NamedRef {
     if (json == null) {
       return const NamedRef(id: 0, name: '');
     }
-    return NamedRef(id: json['id'] as int? ?? 0, name: json['name']?.toString() ?? '');
+    return NamedRef(
+      id: json['id'] as int? ?? 0,
+      name: json['name']?.toString() ?? '',
+    );
   }
 }
 
@@ -51,7 +54,9 @@ class UserAccount {
       email: json['email']?.toString() ?? '',
       role: json['role']?.toString() ?? '',
       roleLabel: json['role_label']?.toString() ?? '',
-      photoUrl: (json['photo_url']?.toString().isNotEmpty ?? false) ? json['photo_url'].toString() : null,
+      photoUrl: (json['photo_url']?.toString().isNotEmpty ?? false)
+          ? json['photo_url'].toString()
+          : null,
       faculty: json['faculty'] is Map<String, dynamic>
           ? NamedRef.fromJson(json['faculty'] as Map<String, dynamic>)
           : null,
@@ -61,7 +66,7 @@ class UserAccount {
       promotion: json['level'] is Map<String, dynamic>
           ? NamedRef.fromJson(json['level'] as Map<String, dynamic>)
           : json['promotion'] is Map<String, dynamic>
-              ? NamedRef.fromJson(json['promotion'] as Map<String, dynamic>)
+          ? NamedRef.fromJson(json['promotion'] as Map<String, dynamic>)
           : null,
     );
   }
@@ -163,7 +168,10 @@ String? htmlToPlainText(String? html) {
   if (html == null || html.trim().isEmpty) return null;
   final text = html
       .replaceAll(RegExp(r'<\s*br\s*/?>', caseSensitive: false), '\n')
-      .replaceAll(RegExp(r'</\s*(p|h[1-6]|li|div)\s*>', caseSensitive: false), '\n')
+      .replaceAll(
+        RegExp(r'</\s*(p|h[1-6]|li|div)\s*>', caseSensitive: false),
+        '\n',
+      )
       .replaceAll(RegExp(r'<[^>]+>'), '')
       .replaceAll('&nbsp;', ' ')
       .replaceAll('&lt;', '<')
@@ -257,7 +265,10 @@ class AnswerOption {
   final String label;
 
   factory AnswerOption.fromJson(Map<String, dynamic> json) {
-    return AnswerOption(id: json['id'] as int, label: json['label']?.toString() ?? '');
+    return AnswerOption(
+      id: json['id'] as int,
+      label: json['label']?.toString() ?? '',
+    );
   }
 }
 
@@ -285,7 +296,9 @@ class QuizQuestion {
       id: json['id'] as int,
       type: json['type']?.toString() ?? '',
       prompt: json['prompt']?.toString() ?? '',
-      imageUrl: (json['image_url']?.toString().isNotEmpty ?? false) ? json['image_url'].toString() : null,
+      imageUrl: (json['image_url']?.toString().isNotEmpty ?? false)
+          ? json['image_url'].toString()
+          : null,
       points: json['points'] as int? ?? 1,
       answers: [
         for (final item in (json['answers'] as List? ?? []))
@@ -367,17 +380,21 @@ class QuizAttempt {
 
 /// Intertitre d'un chapitre : ancre HTML, niveau (3 = section, 4 = sous-section) et texte.
 class ChapterSection {
-  const ChapterSection({required this.id, required this.level, required this.text});
+  const ChapterSection({
+    required this.id,
+    required this.level,
+    required this.text,
+  });
 
   final String id;
   final int level;
   final String text;
 
   factory ChapterSection.fromJson(Map<String, dynamic> json) => ChapterSection(
-        id: json['id']?.toString() ?? '',
-        level: json['level'] as int? ?? 3,
-        text: json['text']?.toString() ?? '',
-      );
+    id: json['id']?.toString() ?? '',
+    level: json['level'] as int? ?? 3,
+    text: json['text']?.toString() ?? '',
+  );
 }
 
 class ChapterDetail {
@@ -441,7 +458,9 @@ class ChapterDetail {
           ? QuizPayload.fromJson(chapter['quiz'] as Map<String, dynamic>)
           : null,
       latestAttempt: chapter['latest_attempt'] is Map<String, dynamic>
-          ? QuizAttempt.fromJson(chapter['latest_attempt'] as Map<String, dynamic>)
+          ? QuizAttempt.fromJson(
+              chapter['latest_attempt'] as Map<String, dynamic>,
+            )
           : null,
       nextChapter: json['next_chapter'] is Map<String, dynamic>
           ? ChapterRef.fromJson(json['next_chapter'] as Map<String, dynamic>)

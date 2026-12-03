@@ -4,7 +4,7 @@
 <html lang="fr">
 <head>
     <x-layouts.meta />
-    <title>{{ $title }} — CapAcademia</title>
+    <title>{{ $title }} — {{ app(\App\Support\PlatformSettings::class)->name() }}</title>
 </head>
 <body class="app-shell bg-slate-50 text-slate-900 antialiased">
     <header class="z-30 shrink-0 border-b border-slate-200/80 bg-white/90 shadow-[0_1px_0_rgba(16,24,64,.02)] backdrop-blur-md"
@@ -47,6 +47,8 @@
         @endif
 
         {{ $slot }}
+
+        <x-site-footer class="mt-12 border-t border-slate-200 pt-6" />
     </main>
 
     <x-admin-tabbar />

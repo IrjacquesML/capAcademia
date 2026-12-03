@@ -63,21 +63,35 @@ class _HomeScreenState extends State<HomeScreen> {
               UserAvatar(user: dashboard.user, radius: 24),
               const SizedBox(width: 12),
               Expanded(
-                child: Text('Bonjour ${dashboard.user.name}', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+                child: Text(
+                  'Bonjour ${dashboard.user.name}',
+                  style: Theme.of(context).textTheme.headlineSmall
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
               ),
             ],
           ),
           const SizedBox(height: 4),
-          Text(dashboard.user.academicLine, style: const TextStyle(color: Color(0xFF475569))),
+          Text(
+            dashboard.user.academicLine,
+            style: const TextStyle(color: Color(0xFF475569)),
+          ),
           const SizedBox(height: 16),
           Row(
             children: [
-              _Stat(label: 'Chapitres', value: '${dashboard.chaptersDone}/${dashboard.chaptersTotal}'),
+              _Stat(
+                label: 'Chapitres',
+                value: '${dashboard.chaptersDone}/${dashboard.chaptersTotal}',
+              ),
               const SizedBox(width: 12),
-              _Stat(label: 'Interrogations', value: '${dashboard.attemptCount}'),
+              _Stat(
+                label: 'Interrogations',
+                value: '${dashboard.attemptCount}',
+              ),
             ],
           ),
-          if (dashboard.resumeChapter != null && dashboard.resumeCourseId != null) ...[
+          if (dashboard.resumeChapter != null &&
+              dashboard.resumeCourseId != null) ...[
             const SizedBox(height: 20),
             Card(
               child: ListTile(
@@ -85,12 +99,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 subtitle: Text(dashboard.resumeChapter!.title),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
-                  Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => ChapterScreen(
-                      courseId: dashboard.resumeCourseId!,
-                      chapterId: dashboard.resumeChapter!.id,
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => ChapterScreen(
+                        courseId: dashboard.resumeCourseId!,
+                        chapterId: dashboard.resumeChapter!.id,
+                      ),
                     ),
-                  ));
+                  );
                 },
               ),
             ),
@@ -102,19 +118,25 @@ class _HomeScreenState extends State<HomeScreen> {
             Card(
               child: ListTile(
                 title: Text(course.title),
-                subtitle: Text('${course.progressPercent} % · ${course.progressDone}/${course.progressTotal} chapitres'),
+                subtitle: Text(
+                  '${course.progressPercent} % · ${course.progressDone}/${course.progressTotal} chapitres',
+                ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
-                  Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => CourseDetailScreen(courseId: course.id),
-                  ));
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => CourseDetailScreen(courseId: course.id),
+                    ),
+                  );
                 },
               ),
             ),
           if (dashboard.courses.isEmpty)
             const Padding(
               padding: EdgeInsets.only(top: 24),
-              child: Text('Aucun cours n’est disponible pour votre faculté, option et niveau.'),
+              child: Text(
+                'Aucun cours n’est disponible pour votre faculté, option et niveau.',
+              ),
             ),
         ],
       ),
@@ -137,7 +159,11 @@ class _Stat extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+              Text(
+                value,
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
               Text(label, style: const TextStyle(color: Color(0xFF64748B))),
             ],
           ),

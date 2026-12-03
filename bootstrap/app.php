@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureMaintenanceFeePaid;
 use App\Http\Middleware\EnsureStaff;
 use App\Http\Middleware\EnsureSuperAdmin;
 use App\Support\UploadLimits;
@@ -20,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'staff' => EnsureStaff::class,
             'superadmin' => EnsureSuperAdmin::class,
+            'fees' => EnsureMaintenanceFeePaid::class,
         ]);
 
         $middleware->redirectGuestsTo(function (Request $request) {

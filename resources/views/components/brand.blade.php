@@ -11,6 +11,12 @@
         ? 'text-lg font-extrabold tracking-tight text-white'
         : 'text-[17px] font-extrabold tracking-tight text-indigo-800';
     $subClass = $light ? 'text-indigo-200' : 'text-slate-400';
+    // Identité définie par le super administrateur (Paramètres).
+    $settings = app(\App\Support\PlatformSettings::class);
+    $platformName = $settings->name();
+    $tagline = $settings->string('platform_tagline');
+    // « CapAcademia » garde sa mise en forme bicolore ; un autre nom s'affiche tel quel.
+    $split = str_starts_with($platformName, 'Cap') && mb_strlen($platformName) > 3;
 @endphp
 
 @if ($href)
@@ -18,15 +24,21 @@
 @else
     <div {{ $attributes->class('inline-flex items-center gap-2') }}>
 @endif
-        <img src="{{ asset('images/logo-hec-kin.jpg') }}"
-             alt="HEC-KIN"
+        <img src="{{ $settings->logoUrl() }}"
+             alt="{{ $settings->string('institution_name') ?: $platformName }}"
              class="{{ $imgClass }} rounded-lg object-contain">
         <span class="flex flex-col leading-none">
             <span class="{{ $nameClass }}">
-                Cap<span class="{{ $light ? 'text-gold-300' : 'text-gold-500' }}">Academia</span>
+                @if ($split)
+                    Cap<span class="{{ $light ? 'text-gold-300' : 'text-gold-500' }}">{{ mb_substr($platformName, 3) }}</span>
+                @else
+                    {{ $platformName }}
+                @endif
                 {{ $slot }}
             </span>
-            <span class="mt-1 hidden text-[10px] font-semibold uppercase tracking-[0.18em] {{ $compact ? '' : 'sm:block' }} {{ $subClass }}">HEC-KIN · Campus numérique</span>
+            @if ($tagline !== '')
+                <span class="mt-1 hidden text-[10px] font-semibold uppercase tracking-[0.18em] {{ $compact ? '' : 'sm:block' }} {{ $subClass }}">{{ $tagline }}</span>
+            @endif
         </span>
 @if ($href)
     </a>

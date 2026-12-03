@@ -21,6 +21,9 @@ class ApiClient {
   final http.Client _http;
   String? token;
 
+  /// Appelé quand le serveur répond 402 (frais de maintenance impayés) : la session rafraîchit le statut.
+  void Function()? onPaymentRequired;
+
   static String _defaultBaseUrl() {
     const fromEnv = String.fromEnvironment('API_BASE_URL');
     if (fromEnv.isNotEmpty) {
@@ -68,6 +71,10 @@ class ApiClient {
       if (decoded is Map<String, dynamic>) {
         json = decoded;
       }
+    }
+
+    if (response.statusCode == 402) {
+      onPaymentRequired?.call();
     }
 
     if (response.statusCode >= 400) {

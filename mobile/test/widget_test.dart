@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:capacademia_mobile/screens/login_screen.dart';
+import 'package:capacademia_mobile/state/session.dart';
 
 void main() {
   testWidgets('login screen shows the centered brand and developer footer', (
@@ -19,7 +20,13 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
+    // Session hors ligne : identité et pied de page par défaut (avant la réponse de /api/settings).
+    await tester.pumpWidget(
+      SessionScope(
+        controller: SessionController(),
+        child: const MaterialApp(home: LoginScreen()),
+      ),
+    );
 
     final logo = find.byType(Image);
     final brandName = find.text('CapAcademia');

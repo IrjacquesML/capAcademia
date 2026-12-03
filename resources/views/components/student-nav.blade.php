@@ -18,6 +18,12 @@
        class="{{ request()->routeIs('progress') ? $active : $idle }}">
         Ma progression
     </a>
+    @if (app(\App\Services\MaintenanceFeeService::class)->appliesTo(auth()->user()))
+        <a href="{{ route('payments.show') }}"
+           class="{{ request()->routeIs('payments.*') ? $active : $idle }}">
+            Frais
+        </a>
+    @endif
     @if (auth()->user()?->isStudent())
         <a href="{{ route('certificates.index') }}"
            class="{{ request()->routeIs('certificates.*') ? $active : $idle }}">

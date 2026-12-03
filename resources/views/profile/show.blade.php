@@ -148,6 +148,49 @@
         </section>
     @endif
 
+    {{-- Frais de maintenance --}}
+    @php $fee = app(\App\Services\MaintenanceFeeService::class)->status($user); @endphp
+    @if ($fee['required'])
+        <section class="mt-8 flex flex-col gap-3 rounded-2xl border bg-white p-5 shadow-card sm:flex-row sm:items-center sm:justify-between sm:p-6">
+            <div>
+                <h2 class="font-bold text-indigo-950">Frais de maintenance</h2>
+                <p class="mt-1 text-sm text-slate-600">
+                    {{ ucfirst($fee['period_label']) }} :
+                    {{ match ($fee['state']) { 'paid' => 'payés ✓', 'pending' => 'paiement en cours de vérification', 'overdue' => 'impayés — accès aux cours suspendu', default => 'à payer' } }}
+                </p>
+            </div>
+            <a href="{{ route('payments.show') }}" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-indigo-200 px-4 font-semibold text-indigo-700 hover:bg-indigo-50">
+                {{ $fee['state'] === 'paid' ? 'Voir mes paiements' : 'Payer' }}
+            </a>
+        </section>
+    @endif
+
+    {{-- Suppression du compte (exigence Play Store). Un super administrateur ne peut pas supprimer le sien. --}}
+    @unless ($user->isSuperAdmin())
+        <details id="supprimer-mon-compte" class="mt-8 rounded-2xl border border-red-200 bg-white p-5 sm:p-6" @if ($errors->deleteAccount->any()) open @endif>
+            <summary class="flex min-h-11 cursor-pointer items-center font-bold text-red-800">Supprimer mon compte</summary>
+            <p class="mt-3 text-sm text-slate-600">
+                Votre compte, votre progression, vos résultats et vos brevets seront effacés <strong>définitivement</strong>.
+                Les paiements déjà effectués restent enregistrés pour la comptabilité.
+                <a href="{{ route('privacy') }}" class="font-semibold text-indigo-700 hover:underline">Politique de confidentialité</a>
+            </p>
+            <form method="POST" action="{{ route('account.destroy') }}" class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end"
+                  onsubmit="return confirm('Supprimer définitivement votre compte ? Cette action est irréversible.');">
+                @csrf
+                @method('DELETE')
+                <div class="flex-1">
+                    <label for="delete-password" class="mb-1.5 block text-sm font-semibold text-slate-700">Votre mot de passe, pour confirmer</label>
+                    <input id="delete-password" type="password" name="password" required autocomplete="current-password"
+                           class="min-h-11 w-full rounded-xl border px-3.5 py-2.5">
+                    @error('password', 'deleteAccount')
+                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+                <button class="min-h-11 rounded-xl bg-red-700 px-5 py-2 font-semibold text-white hover:bg-red-800">Supprimer définitivement</button>
+            </form>
+        </details>
+    @endunless
+
     @if (auth()->user()->isPrivileged())
         <a href="{{ route('admin.dashboard') }}"
            class="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-indigo-700 px-5 py-3 font-semibold text-white shadow-lift hover:bg-indigo-800 sm:w-auto">

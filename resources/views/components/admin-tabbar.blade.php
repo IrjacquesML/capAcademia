@@ -4,7 +4,8 @@
     $idle = $item.' text-slate-500';
     $active = $item.' text-indigo-700';
     $super = auth()->user()->isSuperAdmin();
-    $moreOpen = request()->routeIs('admin.faculties.*', 'admin.options.*', 'admin.promotions.*', 'admin.notifications.*');
+    $moreOpen = request()->routeIs('admin.faculties.*', 'admin.options.*', 'admin.promotions.*', 'admin.notifications.*', 'admin.payments.*', 'admin.settings.*');
+    $pendingPayments = $super ? \App\Models\MaintenancePayment::query()->pending()->count() : 0;
     $pendingClassChanges = \App\Models\ClassChangeRequest::pendingCountFor(auth()->user());
     $menuLink = 'block rounded-lg px-3 py-3 text-sm';
 @endphp
@@ -34,12 +35,27 @@
             <summary class="{{ $moreOpen ? $active : $idle }} cursor-pointer list-none">
                 <x-icon name="more" class="h-6 w-6" />
                 Plus
+                @if ($pendingPayments > 0)
+                    <span class="absolute right-[calc(50%-1.25rem)] top-1 inline-flex min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold leading-4 text-white"
+                          aria-label="{{ $pendingPayments }} paiement(s) à vérifier">{{ $pendingPayments }}</span>
+                @endif
             </summary>
             <div class="absolute bottom-[calc(100%+0.5rem)] right-2 w-56 rounded-2xl border bg-white p-2 shadow-xl">
                 @if ($super)
                     <a href="{{ route('admin.faculties.index') }}"
                        class="{{ $menuLink }} {{ request()->routeIs('admin.faculties.*', 'admin.options.*', 'admin.promotions.*') ? 'bg-indigo-50 font-medium text-indigo-700' : 'text-slate-700' }}">
                         Structure académique
+                    </a>
+                    <a href="{{ route('admin.payments.index') }}"
+                       class="{{ $menuLink }} flex items-center justify-between {{ request()->routeIs('admin.payments.*') ? 'bg-indigo-50 font-medium text-indigo-700' : 'text-slate-700' }}">
+                        Paiements
+                        @if ($pendingPayments > 0)
+                            <span class="rounded-full bg-amber-500 px-1.5 text-[11px] font-bold text-white">{{ $pendingPayments }}</span>
+                        @endif
+                    </a>
+                    <a href="{{ route('admin.settings.edit') }}"
+                       class="{{ $menuLink }} {{ request()->routeIs('admin.settings.*') ? 'bg-indigo-50 font-medium text-indigo-700' : 'text-slate-700' }}">
+                        Paramètres
                     </a>
                 @endif
                 <a href="{{ route('admin.notifications.index') }}"

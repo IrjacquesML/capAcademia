@@ -7,6 +7,7 @@ use App\Models\Course;
 use App\Services\Ai\AiGenerator;
 use App\Services\Ai\ClaudeAiGenerator;
 use App\Services\Ai\GeminiAiGenerator;
+use App\Support\PlatformSettings;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
@@ -22,6 +23,9 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        // Paramètres de la plateforme : lus une fois par requête (et mis en cache entre les requêtes).
+        $this->app->singleton(PlatformSettings::class);
+
         $this->app->extend(
             ServeCommand::class,
             fn () => $this->app->make(\App\Console\Commands\ServeCommand::class),

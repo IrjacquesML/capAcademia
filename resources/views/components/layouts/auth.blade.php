@@ -8,7 +8,7 @@
 <html lang="fr">
 <head>
     <x-layouts.meta />
-    <title>{{ $title }} — CapAcademia</title>
+    <title>{{ $title }} — {{ app(\App\Support\PlatformSettings::class)->name() }}</title>
 </head>
 <body class="min-h-screen bg-indigo-900 antialiased lg:bg-[#f5f7fb]">
     <div class="flex min-h-screen flex-col lg:flex-row"
@@ -48,6 +48,8 @@
         <main class="flex lg:flex-1 lg:items-center lg:justify-center lg:p-10">
             <div class="w-full rounded-t-3xl bg-white p-6 shadow-2xl sm:p-8 lg:max-w-lg lg:rounded-3xl lg:border lg:shadow-lift">
                 {{ $slot }}
+
+                <x-site-footer class="mt-8 border-t border-slate-100 pt-5" />
             </div>
         </main>
     </div>

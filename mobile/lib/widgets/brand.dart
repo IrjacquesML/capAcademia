@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../state/session.dart';
+
 class Brand extends StatelessWidget {
   const Brand({
     super.key,
@@ -14,12 +16,22 @@ class Brand extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final logo = Image.asset(
-      'assets/logo-hec-kin.jpg',
-      height: large ? 72 : 40,
-    );
+    // Nom et logo définis par le super administrateur (logo d'origine hors ligne ou en cas d'erreur).
+    final platform = SessionScope.of(context).platform;
+    final height = large ? 72.0 : 40.0;
+    final fallback = Image.asset('assets/logo-hec-kin.jpg', height: height);
+    final logo =
+        platform.logoUrl == null ||
+            platform.logoUrl!.endsWith('/images/logo-hec-kin.jpg')
+        ? fallback
+        : Image.network(
+            platform.logoUrl!,
+            height: height,
+            fit: BoxFit.contain,
+            errorBuilder: (_, _, _) => fallback,
+          );
     final name = Text(
-      'CapAcademia',
+      platform.name,
       style: TextStyle(
         fontSize: large ? 22 : 16,
         fontWeight: FontWeight.w600,

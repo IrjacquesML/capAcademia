@@ -134,10 +134,11 @@ class _LoginScreenState extends State<LoginScreen> {
       bottomNavigationBar: SafeArea(
         top: false,
         minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-        child: const Text(
-          'Plateforme développée par ML DATA : +243982401411',
+        // Pied de page défini par le super administrateur (texte, coordonnées, concepteur).
+        child: Text(
+          SessionScope.of(context).platform.footerLines.join('\n'),
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+          style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
         ),
       ),
     );

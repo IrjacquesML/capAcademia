@@ -57,7 +57,11 @@ class _ProgressScreenState extends State<ProgressScreen> {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text('Progression', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+          Text(
+            'Progression',
+            style: Theme.of(context).textTheme.headlineSmall
+                ?.copyWith(fontWeight: FontWeight.w700),
+          ),
           const SizedBox(height: 12),
           if (error != null) Text(error!),
           for (final course in courses)
@@ -68,15 +72,21 @@ class _ProgressScreenState extends State<ProgressScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SizedBox(height: 8),
-                    LinearProgressIndicator(value: course.progressPercent / 100),
+                    LinearProgressIndicator(
+                      value: course.progressPercent / 100,
+                    ),
                     const SizedBox(height: 6),
-                    Text('${course.progressPercent} % · ${course.progressDone}/${course.progressTotal}'),
+                    Text(
+                      '${course.progressPercent} % · ${course.progressDone}/${course.progressTotal}',
+                    ),
                   ],
                 ),
                 onTap: () {
-                  Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => CourseDetailScreen(courseId: course.id),
-                  ));
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => CourseDetailScreen(courseId: course.id),
+                    ),
+                  );
                 },
               ),
             ),

@@ -4,7 +4,7 @@
 <html lang="fr">
 <head>
     <x-layouts.meta />
-    <title>{{ $title }} — CapAcademia</title>
+    <title>{{ $title }} — {{ app(\App\Support\PlatformSettings::class)->name() }}</title>
 </head>
 <body class="app-shell bg-slate-50 text-slate-900 antialiased">
     <header class="z-30 shrink-0 border-b border-slate-200/80 bg-white/90 shadow-[0_1px_0_rgba(16,24,64,.02)] backdrop-blur-md"
@@ -45,7 +45,27 @@
             <p role="alert" class="mb-4 rounded-xl border border-red-200 border-l-4 border-l-red-500 bg-red-50 px-4 py-3 text-sm font-medium text-red-800 md:mb-6">{{ session('error') }}</p>
         @endif
 
+        {{-- Rappel des frais de maintenance (étudiants, quand les frais sont activés). --}}
+        @auth
+            @php $fee = app(\App\Services\MaintenanceFeeService::class)->status(auth()->user()); @endphp
+            @if ($fee['required'] && in_array($fee['state'], ['due', 'overdue', 'pending'], true) && ! request()->routeIs('payments.*'))
+                <div @class([
+                    'mb-4 flex flex-col gap-3 rounded-xl border px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between md:mb-6',
+                    'border-red-200 bg-red-50 text-red-900' => $fee['state'] === 'overdue',
+                    'border-amber-200 bg-amber-50 text-amber-900' => $fee['state'] === 'due',
+                    'border-sky-200 bg-sky-50 text-sky-900' => $fee['state'] === 'pending',
+                ]) role="status">
+                    <p class="font-medium">{{ $fee['message'] }}</p>
+                    @if ($fee['state'] !== 'pending')
+                        <a href="{{ route('payments.show') }}" class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-indigo-700 px-4 font-semibold text-white hover:bg-indigo-800">Payer maintenant</a>
+                    @endif
+                </div>
+            @endif
+        @endauth
+
         {{ $slot }}
+
+        <x-site-footer class="mt-12 border-t border-slate-200 pt-6" />
     </main>
 
     @auth

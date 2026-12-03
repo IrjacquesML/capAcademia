@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin\AiCourseController;
 use App\Http\Controllers\Admin\ChapterController as AdminChapterController;
 use App\Http\Controllers\Admin\ChapterQuizController;
@@ -9,9 +10,11 @@ use App\Http\Controllers\Admin\CourseImportController;
 use App\Http\Controllers\Admin\CourseSectionController as AdminCourseSectionController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\FacultyController;
+use App\Http\Controllers\Admin\MaintenancePaymentController as AdminMaintenancePaymentController;
 use App\Http\Controllers\Admin\NotificationController as AdminNotificationController;
 use App\Http\Controllers\Admin\OptionController;
 use App\Http\Controllers\Admin\PromotionController;
+use App\Http\Controllers\Admin\SettingsController as AdminSettingsController;
 use App\Http\Controllers\Admin\UserAuditController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\CertificateController;
@@ -21,6 +24,7 @@ use App\Http\Controllers\CourseController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\PasswordResetController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PracticeQuizController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProgressController;
@@ -35,6 +39,9 @@ Route::get('/', function () {
 
     return redirect()->route(auth()->user()->homeRoute());
 });
+
+// Politique de confidentialité : publique (lien exigé par le Play Store).
+Route::get('/confidentialite', [AccountController::class, 'privacy'])->name('privacy');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
@@ -65,38 +72,46 @@ Route::middleware('auth')->group(function () {
         ->middleware('throttle:10,1')
         ->name('profile.class-change.store');
     Route::delete('/profil/classe/{classChange}', [ClassChangeRequestController::class, 'destroy'])->name('profile.class-change.destroy');
+    Route::delete('/profil', [AccountController::class, 'destroy'])->middleware('throttle:6,1')->name('account.destroy');
+
+    // Frais de maintenance (toujours accessibles, même quand l'accès aux cours est suspendu).
+    Route::get('/frais-de-maintenance', [PaymentController::class, 'show'])->name('payments.show');
+    Route::post('/frais-de-maintenance', [PaymentController::class, 'store'])->middleware('throttle:10,1')->name('payments.store');
     Route::get('/brevets', [CertificateController::class, 'index'])->name('certificates.index');
     Route::get('/brevets/{course}', [CertificateController::class, 'show'])->name('certificates.show');
 
-    Route::get('/courses', [CourseController::class, 'index'])->name('courses.index');
-    Route::get('/courses/{course}', [CourseController::class, 'show'])->name('courses.show');
+    // Cours, chapitres et interrogations : suspendus si les frais de maintenance sont impayés après le délai de grâce.
+    Route::middleware('fees')->group(function () {
+        Route::get('/courses', [CourseController::class, 'index'])->name('courses.index');
+        Route::get('/courses/{course}', [CourseController::class, 'show'])->name('courses.show');
 
-    Route::get('/courses/{course}/chapters/{chapter}', [ChapterController::class, 'show'])
-        ->scopeBindings()
-        ->name('chapters.show');
+        Route::get('/courses/{course}/chapters/{chapter}', [ChapterController::class, 'show'])
+            ->scopeBindings()
+            ->name('chapters.show');
 
-    Route::post('/courses/{course}/chapters/{chapter}/read', [ChapterController::class, 'markAsRead'])
-        ->scopeBindings()
-        ->name('chapters.read');
+        Route::post('/courses/{course}/chapters/{chapter}/read', [ChapterController::class, 'markAsRead'])
+            ->scopeBindings()
+            ->name('chapters.read');
 
-    Route::post('/courses/{course}/chapters/{chapter}/quizzes/{quiz}', [QuizAttemptController::class, 'store'])
-        ->middleware('throttle:quiz-submissions')
-        ->scopeBindings()
-        ->name('quizzes.submit');
+        Route::post('/courses/{course}/chapters/{chapter}/quizzes/{quiz}', [QuizAttemptController::class, 'store'])
+            ->middleware('throttle:quiz-submissions')
+            ->scopeBindings()
+            ->name('quizzes.submit');
 
-    Route::get('/courses/{course}/chapters/{chapter}/quizzes/{quiz}/attempts/{attempt}', [QuizAttemptController::class, 'show'])
-        ->scopeBindings()
-        ->name('quizzes.result');
+        Route::get('/courses/{course}/chapters/{chapter}/quizzes/{quiz}/attempts/{attempt}', [QuizAttemptController::class, 'show'])
+            ->scopeBindings()
+            ->name('quizzes.result');
 
-    // Reprise avec un questionnaire généré par l'IA (personnalisé, corrigé côté serveur).
-    Route::post('/courses/{course}/chapters/{chapter}/quizzes/{quiz}/reprise', [PracticeQuizController::class, 'store'])
-        ->middleware('throttle:ai-practice')
-        ->name('practice.store');
-    Route::get('/courses/{course}/chapters/{chapter}/quizzes/{quiz}/reprise/{practiceQuiz}', [PracticeQuizController::class, 'show'])
-        ->name('practice.show');
-    Route::post('/courses/{course}/chapters/{chapter}/quizzes/{quiz}/reprise/{practiceQuiz}', [PracticeQuizController::class, 'submit'])
-        ->middleware('throttle:quiz-submissions')
-        ->name('practice.submit');
+        // Reprise avec un questionnaire généré par l'IA (personnalisé, corrigé côté serveur).
+        Route::post('/courses/{course}/chapters/{chapter}/quizzes/{quiz}/reprise', [PracticeQuizController::class, 'store'])
+            ->middleware('throttle:ai-practice')
+            ->name('practice.store');
+        Route::get('/courses/{course}/chapters/{chapter}/quizzes/{quiz}/reprise/{practiceQuiz}', [PracticeQuizController::class, 'show'])
+            ->name('practice.show');
+        Route::post('/courses/{course}/chapters/{chapter}/quizzes/{quiz}/reprise/{practiceQuiz}', [PracticeQuizController::class, 'submit'])
+            ->middleware('throttle:quiz-submissions')
+            ->name('practice.submit');
+    });
 });
 
 Route::middleware(['auth', 'staff'])->prefix('admin')->name('admin.')->group(function () {
@@ -166,5 +181,12 @@ Route::middleware(['auth', 'staff'])->prefix('admin')->name('admin.')->group(fun
         Route::resource('faculties', FacultyController::class)->except(['show']);
         Route::resource('options', OptionController::class)->except(['show']);
         Route::resource('promotions', PromotionController::class)->except(['show']);
+
+        // Paramètres de la plateforme et frais de maintenance.
+        Route::get('/parametres', [AdminSettingsController::class, 'edit'])->name('settings.edit');
+        Route::put('/parametres', [AdminSettingsController::class, 'update'])->name('settings.update');
+        Route::get('/paiements', [AdminMaintenancePaymentController::class, 'index'])->name('payments.index');
+        Route::post('/paiements/{payment}/valider', [AdminMaintenancePaymentController::class, 'approve'])->name('payments.approve');
+        Route::post('/paiements/{payment}/refuser', [AdminMaintenancePaymentController::class, 'reject'])->name('payments.reject');
     });
 });

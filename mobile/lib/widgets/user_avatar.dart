@@ -14,7 +14,11 @@ class UserAvatar extends StatelessWidget {
     final parts = user.name
         .trim()
         .split(RegExp(r'\s+'))
-        .where((p) => p.isNotEmpty && !titles.contains(p.toLowerCase().replaceAll('.', '')))
+        .where(
+          (p) =>
+              p.isNotEmpty &&
+              !titles.contains(p.toLowerCase().replaceAll('.', '')),
+        )
         .take(2)
         .map((p) => p.substring(0, 1).toUpperCase())
         .join();
@@ -28,7 +32,11 @@ class UserAvatar extends StatelessWidget {
       backgroundColor: const Color(0xFF3730A3),
       child: Text(
         _initials,
-        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: radius * 0.7),
+        style: TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.w700,
+          fontSize: radius * 0.7,
+        ),
       ),
     );
 

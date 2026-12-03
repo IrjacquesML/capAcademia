@@ -57,23 +57,34 @@ class _CoursesScreenState extends State<CoursesScreen> {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text('Mes cours', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+          Text(
+            'Mes cours',
+            style: Theme.of(context).textTheme.headlineSmall
+                ?.copyWith(fontWeight: FontWeight.w700),
+          ),
           const SizedBox(height: 12),
-          if (error != null) Text(error!, style: const TextStyle(color: Color(0xFFB91C1C))),
+          if (error != null)
+            Text(error!, style: const TextStyle(color: Color(0xFFB91C1C))),
           for (final course in courses)
             Card(
               child: ListTile(
                 title: Text(course.title),
-                subtitle: Text([
-                  course.faculty,
-                  course.option,
-                  course.promotion == null ? null : 'Niveau ${course.promotion}',
-                ].whereType<String>().where((v) => v.isNotEmpty).join(' · ')),
+                subtitle: Text(
+                  [
+                    course.faculty,
+                    course.option,
+                    course.promotion == null
+                        ? null
+                        : 'Niveau ${course.promotion}',
+                  ].whereType<String>().where((v) => v.isNotEmpty).join(' · '),
+                ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
-                  Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => CourseDetailScreen(courseId: course.id),
-                  ));
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => CourseDetailScreen(courseId: course.id),
+                    ),
+                  );
                 },
               ),
             ),

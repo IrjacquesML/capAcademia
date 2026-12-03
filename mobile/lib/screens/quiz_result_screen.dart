@@ -17,7 +17,9 @@ class QuizResultScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final attempt = QuizAttempt.fromJson(payload['attempt'] as Map<String, dynamic>);
+    final attempt = QuizAttempt.fromJson(
+      payload['attempt'] as Map<String, dynamic>,
+    );
     final next = payload['next_chapter'] is Map<String, dynamic>
         ? ChapterRef.fromJson(payload['next_chapter'] as Map<String, dynamic>)
         : null;
@@ -27,22 +29,30 @@ class QuizResultScreen extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         children: [
           Card(
-            color: attempt.passed ? const Color(0xFFECFDF5) : const Color(0xFFFFFBEB),
+            color: attempt.passed
+                ? const Color(0xFFECFDF5)
+                : const Color(0xFFFFFBEB),
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    attempt.passed ? 'Interrogation réussie' : 'Interrogation non validée',
+                    attempt.passed
+                        ? 'Interrogation réussie'
+                        : 'Interrogation non validée',
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 18,
-                      color: attempt.passed ? const Color(0xFF065F46) : const Color(0xFF92400E),
+                      color: attempt.passed
+                          ? const Color(0xFF065F46)
+                          : const Color(0xFF92400E),
                     ),
                   ),
                   const SizedBox(height: 6),
-                  Text('Score : ${attempt.score} / ${attempt.maxScore} (${attempt.percentage} %)'),
+                  Text(
+                    'Score : ${attempt.score} / ${attempt.maxScore} (${attempt.percentage} %)',
+                  ),
                 ],
               ),
             ),
@@ -59,26 +69,33 @@ class QuizResultScreen extends StatelessWidget {
                       'Question ${i + 1} — ${attempt.breakdown[i]['prompt'] ?? ''}',
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
-                    if ((attempt.breakdown[i]['image_url'] ?? '').toString().isNotEmpty)
+                    if ((attempt.breakdown[i]['image_url'] ?? '')
+                        .toString()
+                        .isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(top: 8),
                         child: Image.network(
                           attempt.breakdown[i]['image_url'].toString(),
                           height: 160,
                           fit: BoxFit.contain,
-                          errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),
+                          errorBuilder: (context, error, stackTrace) =>
+                              const SizedBox.shrink(),
                         ),
                       ),
                     const SizedBox(height: 8),
                     Text(
-                      (attempt.breakdown[i]['correct'] == true) ? 'Correct' : 'Incorrect',
+                      (attempt.breakdown[i]['correct'] == true)
+                          ? 'Correct'
+                          : 'Incorrect',
                       style: TextStyle(
                         color: attempt.breakdown[i]['correct'] == true
                             ? const Color(0xFF047857)
                             : const Color(0xFFB91C1C),
                       ),
                     ),
-                    Text('Votre réponse : ${attempt.breakdown[i]['student_answer'] ?? 'Non répondu'}'),
+                    Text(
+                      'Votre réponse : ${attempt.breakdown[i]['student_answer'] ?? 'Non répondu'}',
+                    ),
                     Text(
                       'Bonne réponse : ${((attempt.breakdown[i]['expected_answers'] as List?) ?? []).join(' · ')}',
                     ),
@@ -96,7 +113,8 @@ class QuizResultScreen extends StatelessWidget {
               onPressed: () {
                 Navigator.of(context).pushAndRemoveUntil(
                   MaterialPageRoute(
-                    builder: (_) => ChapterScreen(courseId: courseId, chapterId: next.id),
+                    builder: (_) =>
+                        ChapterScreen(courseId: courseId, chapterId: next.id),
                   ),
                   (route) => route.isFirst,
                 );
