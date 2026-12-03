@@ -105,6 +105,10 @@ class FinalAssessmentGenerationTest extends TestCase
             ->assertSessionHas('status');
         $this->assertTrue($exam->fresh()->is_published);
         $this->assertSame(2, $exam->quiz()->first()->questions()->count());
+        // Création en arrière-plan (file d'attente) : la page du cours affiche le résultat.
+        $this->actingAs($super)->get(route('admin.courses.show', $course))
+            ->assertOk()
+            ->assertSee('question(s) créée(s) à partir du cours', false);
 
         // Un chapitre ordinaire ne peut pas être « généré » comme une évaluation finale.
         $ordinary = $course->chapters()->where('is_final', false)->first();
@@ -124,6 +128,34 @@ class FinalAssessmentGenerationTest extends TestCase
         $this->actingAs($super)->from(route('admin.courses.show', $course))
             ->post(route('admin.chapters.final.generate', [$course, $final]))
             ->assertSessionHas('error', 'L’IA n’est pas configurée sur ce serveur : ajoutez les questions manuellement.');
+    }
+
+    public function test_the_course_page_shows_a_progress_bar_while_the_questions_are_written(): void
+    {
+        $world = $this->createAcademicWorld();
+        $super = User::factory()->superAdmin()->create();
+        $course = $this->import($world, ['Les bases;Texte.;;;;'], auto: false);
+
+        // Deuxième évaluation sur deux en cours de rédaction : au moins 50 %, jamais 100 % avant la fin.
+        FinalAssessmentGenerator::rememberProgress($course, 1, 2, 'Rédaction des questions : Examen final');
+        $this->actingAs($super)->get(route('admin.courses.show', $course))
+            ->assertOk()
+            ->assertSee('data-final-progress="'.route('admin.chapters.final.status', $course).'"', false)
+            ->assertSee('role="progressbar"', false)
+            ->assertSee('Rédaction des questions : Examen final')
+            ->assertSee('1 / 2 évaluation(s)');
+        $this->actingAs($super)->getJson(route('admin.chapters.final.status', $course))
+            ->assertOk()
+            ->assertJsonPath('status', 'pending')
+            ->assertJsonPath('done', 1)
+            ->assertJsonPath('total', 2)
+            ->assertJsonPath('percent', fn (int $percent) => $percent >= 50 && $percent < 100);
+
+        // Terminé : 100 %. Un étudiant n'a pas accès à l'avancement.
+        FinalAssessmentGenerator::rememberStatus($course, 'done');
+        $this->actingAs($super)->getJson(route('admin.chapters.final.status', $course))->assertJsonPath('percent', 100);
+        $this->actingAs($world['student'])->getJson(route('admin.chapters.final.status', $course))
+            ->assertDontSee('percent');
     }
 
     /**

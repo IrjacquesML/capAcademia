@@ -157,11 +157,65 @@
     {{-- Évaluations de fin de cours : interrogation générale puis examen final, toujours après le contenu. --}}
     <h2 class="mb-4 mt-8 font-bold text-indigo-950">Évaluations de fin de cours</h2>
     @php $generation = \App\Services\FinalAssessmentGenerator::status($course); @endphp
-    @if (($generation['status'] ?? null) === 'pending' && $course->finalChapters->contains(fn ($f) => ! $f->quiz || $f->quiz->questions->isEmpty()))
-        <p class="mb-3 rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm text-violet-900">
-            Création automatique en cours à partir du contenu du cours… Rechargez la page dans une minute.
-            (Si rien ne change, vérifiez que la file d’attente tourne : <code>php artisan queue:work</code>.)
-        </p>
+    @if (($generation['status'] ?? null) === 'pending')
+        {{-- Barre de progression : avancement réel (évaluations terminées) + estimation de l'étape en cours. --}}
+        <div data-final-progress="{{ route('admin.chapters.final.status', $course) }}"
+             class="mb-3 rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm text-violet-900"
+             role="status" aria-live="polite">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <p class="font-semibold">
+                    <span aria-hidden="true" class="me-1 inline-block animate-spin">⟳</span>
+                    <span data-progress-label>{{ $generation['message'] !== '' ? $generation['message'] : 'Création automatique en cours' }}</span>
+                </p>
+                <p class="tabular-nums">
+                    <span data-progress-steps>{{ $generation['done'] }} / {{ $generation['total'] }} évaluation(s)</span>
+                    · <strong data-progress-percent>{{ $generation['percent'] }} %</strong>
+                </p>
+            </div>
+            <div class="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-violet-200"
+                 role="progressbar" aria-label="Création des questions" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $generation['percent'] }}">
+                <div data-progress-bar class="h-full rounded-full bg-violet-600 transition-[width] duration-700 ease-out" style="width: {{ $generation['percent'] }}%"></div>
+            </div>
+            <p class="mt-2 text-xs text-violet-800">
+                L’IA rédige les questions à partir de tout le cours : comptez quelques minutes. Vous pouvez quitter la page, la création continue.
+                <span data-progress-stalled @if ($generation['elapsed'] < 900) hidden @endif>
+                    Rien ne bouge depuis longtemps : vérifiez que la file d’attente tourne sur le serveur (<code>php artisan queue:work</code>).
+                </span>
+            </p>
+        </div>
+        <script>
+            (() => {
+                const box = document.querySelector('[data-final-progress]');
+                if (!box) return;
+                const $ = (sel) => box.querySelector(sel);
+                const poll = async () => {
+                    try {
+                        const response = await fetch(box.dataset.finalProgress, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+                        if (response.ok) {
+                            const s = await response.json();
+                            if (s.status !== 'pending') {
+                                $('[data-progress-bar]').style.width = '100%';
+                                $('[data-progress-percent]').textContent = '100 %';
+                                setTimeout(() => window.location.reload(), 600); // résultat : questions créées ou erreur
+                                return;
+                            }
+                            $('[data-progress-bar]').style.width = s.percent + '%';
+                            $('[data-progress-bar]').parentElement.setAttribute('aria-valuenow', s.percent);
+                            $('[data-progress-percent]').textContent = s.percent + ' %';
+                            $('[data-progress-steps]').textContent = s.done + ' / ' + s.total + ' évaluation(s)';
+                            if (s.message) $('[data-progress-label]').textContent = s.message;
+                            $('[data-progress-stalled]').hidden = s.elapsed < 900;
+                        }
+                    } catch {
+                        // Réseau momentanément indisponible : nouvel essai au prochain tour.
+                    }
+                    setTimeout(poll, 4000);
+                };
+                setTimeout(poll, 4000);
+            })();
+        </script>
+    @elseif (($generation['status'] ?? null) === 'done' && $generation['message'] !== '')
+        <p class="mb-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">✓ {{ $generation['message'] }}</p>
     @elseif (($generation['status'] ?? null) === 'failed' && $generation['message'] !== '')
         <p class="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
             Création automatique incomplète : {{ $generation['message'] }}

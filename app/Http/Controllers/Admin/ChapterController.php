@@ -3,14 +3,15 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\GenerateFinalAssessmentsJob;
 use App\Models\Chapter;
 use App\Models\Course;
-use App\Services\Ai\AiGenerationException;
 use App\Services\FinalAssessmentGenerator;
 use App\Services\FinalAssessmentManager;
 use App\Support\FinalAssessments;
 use App\Support\HtmlSanitizer;
 use App\Support\UniqueSlug;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -76,16 +77,22 @@ class ChapterController extends Controller
             return back()->with('error', 'L’IA n’est pas configurée sur ce serveur : ajoutez les questions manuellement.');
         }
 
-        @set_time_limit(300);
-
-        try {
-            $quiz = $generator->generate($chapter);
-        } catch (AiGenerationException $e) {
-            return back()->with('error', $e->getMessage());
-        }
+        // En arrière-plan : la création prend plusieurs minutes, la page se met à jour d'elle-même.
+        FinalAssessmentGenerator::rememberStatus($course, 'pending', 'En attente de démarrage : '.$chapter->title);
+        GenerateFinalAssessmentsJob::dispatch($course->id, $chapter->id);
 
         return redirect()->route('admin.courses.show', $course)
-            ->with('status', '« '.$chapter->title.' » : '.$quiz->questions->count().' question(s) créée(s) à partir du cours. Relisez-les depuis « Modifier les questions ».');
+            ->with('status', '« '.$chapter->title.' » : création des questions lancée. Cela prend quelques minutes ; la page se met à jour toute seule.');
+    }
+
+    /**
+     * Avancement de la création automatique des évaluations finales (barre de progression de la page du cours).
+     */
+    public function finalStatus(Course $course): JsonResponse
+    {
+        $this->authorize('update', $course);
+
+        return response()->json(FinalAssessmentGenerator::status($course) ?? ['status' => 'none', 'percent' => 0]);
     }
 
     public function edit(Request $request, Course $course, Chapter $chapter): View

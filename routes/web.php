@@ -144,6 +144,8 @@ Route::middleware(['auth', 'staff'])->prefix('admin')->name('admin.')->group(fun
         ->middleware('throttle:ai-authoring')
         ->scopeBindings()
         ->name('chapters.final.generate');
+    Route::get('/courses/{course}/evaluations-finales/avancement', [AdminChapterController::class, 'finalStatus'])
+        ->name('chapters.final.status');
 
     // Parties d'un cours (regroupent des chapitres).
     Route::post('/courses/{course}/parties', [AdminCourseSectionController::class, 'store'])->name('sections.store');

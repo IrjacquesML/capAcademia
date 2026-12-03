@@ -49,11 +49,12 @@ class FinalAssessmentGenerator
     public function generateMissing(Course $course): array
     {
         $result = ['generated' => [], 'failed' => []];
+        $todo = $course->finalChapters()->with('quiz.questions')->get()
+            ->filter(fn (Chapter $final): bool => ! $final->quiz?->questions->isNotEmpty())
+            ->values();
 
-        foreach ($course->finalChapters()->with('quiz.questions')->get() as $final) {
-            if ($final->quiz?->questions->isNotEmpty()) {
-                continue;
-            }
+        foreach ($todo as $index => $final) {
+            self::rememberProgress($course, $index, $todo->count(), 'Rédaction des questions : '.$final->title);
 
             try {
                 $this->generate($final);
@@ -122,17 +123,70 @@ class FinalAssessmentGenerator
         return $quiz;
     }
 
+    /** Durée typique d'une rédaction par l'IA (secondes) : sert à estimer l'avancement pendant l'appel. */
+    public const TYPICAL_STEP_SECONDS = 90;
+
     public static function rememberStatus(Course $course, string $status, string $message = ''): void
     {
-        Cache::put(self::cacheKey($course), ['status' => $status, 'message' => $message], now()->addDay());
+        Cache::put(self::cacheKey($course), [
+            'status' => $status,
+            'message' => $message,
+            'done' => 0,
+            'total' => 1,
+            // « pending » posé avant le démarrage du job : en file d'attente, pas encore en rédaction.
+            'queued' => $status === 'pending',
+            'step_started_at' => now()->timestamp,
+        ], now()->addDay());
     }
 
     /**
-     * @return array{status: string, message: string}|null
+     * Avancement réel : $done évaluations terminées sur $total, l'étape $label vient de commencer.
+     */
+    public static function rememberProgress(Course $course, int $done, int $total, string $label): void
+    {
+        Cache::put(self::cacheKey($course), [
+            'status' => 'pending',
+            'message' => $label,
+            'done' => $done,
+            'total' => max(1, $total),
+            'queued' => false,
+            'step_started_at' => now()->timestamp,
+        ], now()->addDay());
+    }
+
+    /**
+     * @return array{status: string, message: string, done: int, total: int, queued: bool, elapsed: int, percent: int}|null
      */
     public static function status(Course $course): ?array
     {
-        return Cache::get(self::cacheKey($course));
+        $status = Cache::get(self::cacheKey($course));
+        if (! is_array($status)) {
+            return null;
+        }
+
+        $status += ['done' => 0, 'total' => 1, 'queued' => false, 'step_started_at' => now()->timestamp];
+        $status['elapsed'] = max(0, now()->timestamp - (int) $status['step_started_at']);
+        $status['percent'] = self::percent($status);
+        unset($status['step_started_at']);
+
+        return $status;
+    }
+
+    /**
+     * Pourcentage affiché : étapes terminées + estimation de l'étape en cours d'après le temps écoulé
+     * (courbe qui ralentit et plafonne à 95 % : la barre n'atteint 100 % que lorsque c'est vraiment fini).
+     *
+     * @param  array{status: string, done: int, total: int, queued: bool, elapsed: int}  $status
+     */
+    public static function percent(array $status): int
+    {
+        if ($status['status'] !== 'pending') {
+            return 100;
+        }
+
+        $fraction = $status['queued'] ? 0.02 : 0.95 * (1 - exp(-$status['elapsed'] / self::TYPICAL_STEP_SECONDS));
+
+        return (int) max(2, min(99, round(($status['done'] + $fraction) / max(1, $status['total']) * 100)));
     }
 
     private static function cacheKey(Course $course): string
